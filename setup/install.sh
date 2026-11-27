@@ -47,6 +47,8 @@ install_wild() {
     printf '\n[target.%s]\n# dev builds link with wild; release and any wild failure use the default linker\nlinker = "%s/linker"\n' "$triple" "$home"
 }
 
+mkdir -p "$home"
+cp "$here/rustc-wrapper" "$here/gc" "$home/"
 wild_cfg="$(install_wild)" || wild_cfg=""
-{ [ -s "$cfg" ] && echo; echo "$begin"; cat "$here/config.toml"; [ -z "$wild_cfg" ] || printf '%s\n' "$wild_cfg"; echo "$end"; } >> "$cfg"
+{ [ -s "$cfg" ] && echo; echo "$begin"; sed "s|@home@|$home|" "$here/config.toml"; [ -z "$wild_cfg" ] || printf '%s\n' "$wild_cfg"; echo "$end"; } >> "$cfg"
 echo "installed into $cfg (needs Cargo >= 1.91 for build-dir; older Cargo ignores it with a warning)"

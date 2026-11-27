@@ -1,0 +1,22 @@
+#!/bin/sh
+# Cargo `rustc-wrapper`: runs rustc unchanged, records which build dir it used, then starts a background cleanup of unused build dirs.
+# 🧑 "We need a best-effort DB to what's used when and run background cleanup after each compilation is done (mostly idle)"
+# The DB is one empty file per build dir under `used/`; its mtime is the last compilation there.
+home="$(dirname "$0")"
+build="${CARGO_HOME:-$HOME/.cargo}/build/"
+stamp=
+prev=
+for a in "$@"; do
+    if [ "$prev" = --out-dir ]; then
+        case "$a" in "$build"*) rel="${a#"$build"}"; stamp="$home/used/$(echo "$rel" | cut -d/ -f1-2 | tr / _)" ;; esac
+        break
+    fi
+    prev=$a
+done
+"$@"
+st=$?
+if [ -n "$stamp" ]; then
+    mkdir -p "$home/used" && touch "$stamp" 2>/dev/null
+    setsid nice -n 19 ionice -c 3 "$home/gc" </dev/null >/dev/null 2>&1 &
+fi
+exit $st

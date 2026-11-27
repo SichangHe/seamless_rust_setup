@@ -2,6 +2,8 @@
 [build]
 # build intermediates under Cargo's home, one dir per workspace; final binaries stay in ./target
 build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"
+# records build-dir use and deletes build dirs unused for 14 days; see gc
+rustc-wrapper = "@home@/rustc-wrapper"
 
 [profile.dev]
 # panics/backtraces keep file:line; debuggers lose locals. full debug: CARGO_PROFILE_DEV_DEBUG=2
