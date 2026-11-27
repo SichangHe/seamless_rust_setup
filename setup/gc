@@ -1,12 +1,13 @@
 #!/bin/sh
 # Delete build dirs `$CARGO_HOME/build/<xx>/<hash>/` with no compilation for `SEAMLESS_RUST_GC_DAYS` (default 14) days.
-# Last use: the mtime of `used/<xx>_<hash>` (written by `rustc-wrapper`), else of the build dir's entries 2 levels deep.
+# Last use: the newer of `used/<xx>_<hash>` (written by `rustc-wrapper`) and the build dir's entries 2 levels deep; any failure to tell keeps the dir.
 # Runs at most once per hour and one at a time; skips dirs whose `.cargo-build-lock` a running Cargo holds.
 # Usage: gc [--now] (`--now` skips the hourly limit and the initial wait). Log: `gc.log`.
 set -u
 home="$(cd "$(dirname "$0")" && pwd)"
 build="${CARGO_HOME:-$HOME/.cargo}/build"
 days="${SEAMLESS_RUST_GC_DAYS:-14}"
+case "$days" in ''|*[!0-9]*) echo "gc: invalid SEAMLESS_RUST_GC_DAYS=$days" >&2; exit 1 ;; esac
 [ "${1:-}" = --now ] || {
     [ -z "$(find "$home/gc.last" -mmin -60 2>/dev/null)" ] || exit 0
     touch "$home/gc.last"
@@ -16,16 +17,14 @@ exec 9>"$home/gc.lock"
 flock -n 9 || exit 0
 touch "$home/gc.last"
 cutoff="$home/gc.cutoff"
-touch -d "-$days days" "$cutoff"
+touch -d "-$days days" "$cutoff" || exit 1
 for d in "$build"/*/*/; do
     d="${d%/}"
     [ -d "$d" ] || continue
     stamp="$home/used/$(basename "$(dirname "$d")")_$(basename "$d")"
-    if [ -e "$stamp" ]; then
-        [ "$stamp" -nt "$cutoff" ] && continue
-    else
-        [ -z "$(find "$d" -maxdepth 2 -newer "$cutoff" -print -quit)" ] || continue
-    fi
+    [ -e "$stamp" ] && [ "$stamp" -nt "$cutoff" ] && continue
+    recent="$(find "$d" -maxdepth 2 -newer "$cutoff" -print -quit)" || continue
+    [ -z "$recent" ] || continue
     set --
     for l in "$d"/*/.cargo-build-lock; do [ -e "$l" ] && set -- "$@" flock -n "$l"; done
     if "$@" rm -rf "$d"; then
