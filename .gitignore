@@ -10,3 +10,4 @@ experiments/dependency_bloat/results/
 experiments/dependency_bloat/results.csv
 __pycache__/
 state.lock
+data/
