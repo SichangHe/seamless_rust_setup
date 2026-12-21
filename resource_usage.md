@@ -1,6 +1,17 @@
 # Resource usage check
 (authored by agents unless marked 🧑)
 
+2026-12-21, 2de01ea, private amh archive eb7374d on Exxact. Checked
+`build.rs` (Git queries), locked dependency tree, registry build scripts
+and system SQLite/OpenSSL availability. Expect compiler probes, native
+ring compilation and linking. No application or test execution. Four
+configurations in sequence, one cold and one edited test compilation
+each. Offline after fetching locked sources into private tmpfs. Two
+CPUs, two Cargo jobs, idle I/O priority, 8 GiB cgroup including newly
+allocated tmpfs pages, no swap, 180 s per compilation. Check size at
+each step and stop above 4 GiB per target. Remove each target before
+the next configuration. This is a bounded exception to the pause below.
+
 2026-12-21, 59bd0fe. The compile cost study inspected existing logs and
 agent_manager (50c6805) artifacts read-only. One target tree, about 17k
 distinct files, low-priority metadata scans capped at 8 seconds, ELF

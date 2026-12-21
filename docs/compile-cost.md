@@ -1,13 +1,47 @@
 # What made amh expensive to build?
 (authored by agents unless marked 🧑)
 
-In one recent test build, Cargo appears to have spent about 11 seconds
-building the application twice. I would first try moving shared logic
-from the binary into a library and keeping the CLI entry point small.
-That could let the normal binary and its test harness reuse compiled code.
-The library's own unit tests can still require a second compilation.
+Use line tables if file and line numbers suffice for debugging. That
+change alone saved 371 MiB (29%) on a fresh amh test build. I would
+keep the current binary layout for this workload. Moving the code into
+a library increased storage at both debug settings.
 
-## What ran
+## Four test builds on Exxact
+
+| Configuration | Cold (s) | Target (MiB) | Edit (s) | Target after edit (MiB) |
+|---|---:|---:|---:|---:|
+| Baseline | 52.63 | 1,293 | 2.52 | 1,282 |
+| Line tables | 48.84 | 922 | 2.32 | 912 |
+| Both | 47.03 | 985 | 2.20 | 975 |
+| Library split | 55.65 | 1,421 | 2.66 | 1,410 |
+
+Line tables reduced elapsed time in both layouts. The split alone
+added 0.14 s to the edit. With line tables it saved 0.12 s. Each row
+ran once in the order shown on a shared machine, so the size of any
+speedup and even the direction of the split's timing effect are uncertain.
+
+The split moved the cost of compiling unit tests into the library.
+With full debug information after the edit, the CLI test harness occupied
+only 7 MiB, but the library test harness occupied 128 MiB alongside the
+130 MiB CLI. The new `libamh` archive alone accounted for 116 MiB of
+the 128 MiB increase. With line tables the archive occupied 51 MiB
+and the increase was 63 MiB.
+
+On 2026-12-21 I built a private archive of agent_manager at `eb7374d`
+on Exxact with Rust 1.100.1, two CPUs and a preloaded registry. Each
+row started with an empty target on tmpfs. I timed
+`cargo test --locked --offline -j2 --no-run --quiet` with GNU time and
+measured allocated target space with `du -sk target` after each command.
+The second build changed “amhd did not answer” to “amhd did not reply”
+inside `through_daemon`. No tests ran. The archive omitted Git history,
+so the build script used the same “unknown” revision throughout.
+
+For line tables I set `debug = "line-tables-only"` under `[profile.dev]`.
+For the split I moved the original `src/main.rs` to `src/lib.rs`, renamed
+`fn main` to `pub fn run_cli` and had a new three-line binary return
+`amh::run_cli()`. Unit tests stayed with the implementation.
+
+## Earlier Oak test build
 
 I inspected the existing Oak target for agent_manager on 2026-12-21
 (checkout 50c6805, artifacts from multiple revisions). Under
@@ -43,9 +77,8 @@ misclassify the application itself.
 
 Using `readelf -SW target/debug/amh`, I summed the eight `.debug_*`
 sections after the loadable data. They occupied 97 of 130 MiB.
-Try `debug = "line-tables-only"` in the dev profile if source locations
-suffice. This sacrifices variable inspection. Measure in a fresh target
-because retaining both configurations can temporarily increase disk use.
+Line tables sacrifice variable inspection. Retaining both configurations
+in an existing target can temporarily increase disk use.
 For repeated edits, keep incremental state until measuring the speed cost
 of disabling it. The [webapp observations](compile-speed.md) put the
 median edit at 888 ms by default and 1,306 ms without it.
@@ -79,7 +112,4 @@ macro and I/O changes. It cannot assign the savings to macros alone.
   wrapper around a concrete function to isolate the value of sharing code
   from the runtime cost of messaging.
 
-None of those three changes has a measured payoff in amh. Compare the
-same clean build and the same small edit separately, recording elapsed
-time and allocated target bytes after each. For the library split, check
-whether the two long binary compilations actually shrink.
+None of those three changes has a measured payoff in amh.
