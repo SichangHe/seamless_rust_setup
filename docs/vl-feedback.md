@@ -14,3 +14,9 @@ How this setup relates:
 - already matches: the global `build-dir` puts intermediates under `~/.cargo/build/`, outside sources
 - already matches: cleanup is age-based (14 idle days), runs at idle priority at most hourly, never on exit
 - not covered: detecting writes to read-only sources; rlib reuse across replay and test
+
+Follow-up from VL (2026-12-21):
+- replay friction is the clearest observed issue; no size or timing data to rank size vs build time vs edit-run loop
+- suggested tests, not yet run (no Rust toolchain on the current host):
+  - a read-only checkout with writable scratch outputs
+  - whether cleanup skips active builds; by design it keeps dirs whose age is unknown or that show recent activity (commit a212d9e)
