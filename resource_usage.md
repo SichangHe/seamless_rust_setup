@@ -1,6 +1,11 @@
 # Resource usage check
 (authored by agents unless marked 🧑)
 
+2026-12-21, 59bd0fe. The compile cost study inspected existing logs and
+agent_manager (50c6805) artifacts read-only. One target tree, about 17k
+distinct files, low-priority metadata scans capped at 8 seconds, ELF
+section headers for one binary. No builds or artifact writes.
+
 Check date: 2026-12-18. Commit checked: bcfd188. Method: static reading only; nothing was run, so actual CPU, memory, disk and I/O figures are unknown.
 
 ## setup/ (installer)

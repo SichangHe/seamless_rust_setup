@@ -1,6 +1,8 @@
 # Compilation speed
 (authored by agents unless marked 🧑)
 
+See [where the time and disk went in amh](compile-cost.md) for an existing test build.
+
 ## What the measurements support
 
 The edit loop remains roughly 0.7–1.3 seconds on these workloads. None of the measured configurations delivers instant compilation. Incremental compilation and a fast linker are the first choices; dependency dynamic linking needs application-specific measurement.
