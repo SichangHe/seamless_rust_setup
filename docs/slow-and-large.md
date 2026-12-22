@@ -1,0 +1,112 @@
+# Why our Rust projects compile slowly and fill the disk
+(authored by agents unless marked 🧑)
+
+🧑 "Explore what makes our Rust projects compile slow. I've been hinted that. It is dependencies that are large, and things like procedural macros."
+🧑 "Another thing is the compilation artifact directory being too large. I would also like to find out why."
+
+Dependencies are the cost of a first build: 87% or more of compile time in all 5 projects.
+After a small edit, our own crate's generic code, macros and linking are what is left.
+Each project also had its own avoidable waste, and removing that beat any general rule.
+
+## Where a first build goes
+
+Compile seconds summed over crates, from `cargo build --timings`.
+
+| Project | Total | Ours | Macro crates |
+|---|---:|---:|---:|
+| amh | 90 | 13% | 9% |
+| mdbook_ls | 150 | 9% | 13% |
+| dw | 165 | 1% | 11% |
+| TeamTypeV | 317 | 5% | 9% |
+| superterm | 358 | under 1% | 9% |
+
+- "Macro crates" counts macro crates and parsers such as `syn`, recognized by name
+- it misses ordinary crates that are compiled a second time because a macro uses them
+    - dw: 112 crates are compiled twice, 40 of its 165 s
+- superterm compiled fully but failed to link, because Exxact's glibc is too old for one of its libraries
+    - its own crate is therefore undercounted
+
+## Where our own crate's compile goes
+
+Seconds in compiler passes. Each number is one of two runs that agreed within 6%.
+
+| Crate | Full | Copying generics | Macros |
+|---|---:|---:|---:|
+| amh | 10.6 | 1.7 | 0.2 |
+| mdbook_incremental_preview | 8.2 | 4.1 | 0.1 |
+| teamtypev | 10.4 | 1.3 | 0.4 |
+
+| Crate | Small edit | Macros | Linking |
+|---|---:|---:|---:|
+| amh | 1.9 | 0.2 | 0.4 |
+| mdbook_incremental_preview | 1.4 | 0.1 | 0.1 |
+| teamtypev | 2.8 | 0.4 | 0.9 |
+
+- "copying generics" is the pass that finds which copies are needed; generating their code costs more on top
+- macros rerun in full after every edit, so they weigh more there: 16% of a teamtypev edit
+    - most of the code that teamtypev's macros write is `tracing` logging
+- 78% of amh's estimated generated code is second and later copies, mostly of standard library code (sorting, `Vec`, `BTreeMap`)
+
+## What we tried
+
+All on private copies.
+
+### Erase types where a library nests them
+
+- 🧑 "Use dynamic objects, or perhaps just actors, instead of. Monomorphization"
+- `warp` gives each route a type that contains all earlier routes; we boxed the 6 routes behind one response type
+- full compile 8.2 to 5.8 s, small edit 1.4 to 1.1 s, 13 lines added or changed
+- 21 requests over 7 paths returned the same responses, and both websockets still connect
+- cost: one heap allocation per route tried, per request
+
+### Drop macros that pull in a second copy of a library
+
+- 🧑 "get rid of procedural macros"
+- dw's `sqlx::query!` runs inside the compiler, so the Postgres driver and Tokio get compiled twice
+- the default build does not use the macro at all; only the `comcrawl-db` tool does, in 5 places
+- turning those 5 into `sqlx::query` compiles, but we did not run it against a database
+- cost: the compiler no longer checks those 5 queries against the database
+
+### Stop building unused outputs
+
+- TeamTypeV and its dependencies `iroh` and `iroh-relay` each also build a C-style shared library (`cdylib`)
+- nothing in the TeamTypeV repository uses them; outside users are unknown
+- without TeamTypeV's own, a small edit compiles in 2.2 s instead of 2.8 s
+- TeamTypeV's build script also compiles all of `automerge` to re-check one tracked file
+
+### Vendoring has a catch
+
+- 🧑 "vendor only the code extracted from dependencies that we need"
+- Cargo treats vendored code as ours and keeps incremental caches for it
+- `[profile.dev.package.NAME] incremental = false` turns that off; `debug = false` there should drop their debug information too (not tried)
+
+## Cold builds with the fixes
+
+Mean of 2 runs, seconds and MiB of `target/`.
+
+| Build | Default | With `setup` |
+|---|---:|---:|
+| amh | 21.5 s, 943 | 18.8 s, 552 |
+| mdbook_ls | 27.0 s, 1793 | 25.5 s, 913 |
+| dw | 20.7 s, 1253 | 19.2 s, 837 |
+| dw without sqlx macros | 15.4 s, 986 | 14.3 s, 587 |
+| TeamTypeV | 56.3 s, 3926 | 45.2 s, 1633 |
+| TeamTypeV without cdylib | 55.2 s, 3799 | 46.2 s, 1765 |
+| and without automerge in the build script | 54.5 s, 3623 | 45.2 s, 1688 |
+
+- debug information is the largest single cause of big targets: `setup` removes 33-58%
+- removing sqlx macros from dw saves 26% time and 21% space; with `setup`, 31% and 53%
+- the TeamTypeV fixes do not speed up first builds; their gain is the faster small edit
+    - with `setup` its target even grows, probably because vendored crates count as ours and keep debug information
+
+`setup` is the debug-information part of [our global settings](../setup/config.toml). It leaves out the
+faster linker and the build directory move.
+
+## How we measured
+
+- 2026-12-22, Exxact, shared machine at load 25-45 of 128 cores, 8 Cargo jobs, all files in RAM
+- first-build shares: Rust 1.92.0, except TeamTypeV and superterm on 1.100.1; cold builds with fixes: 1.100.1
+- time differences under about 10% are within what the shared machine could cause; sizes repeat exactly
+- `cargo build` only: no tests, no release builds
+- scripts: [experiments/compile_cost](../experiments/compile_cost/README.md)
+- earlier study of amh alone: [compile-cost.md](compile-cost.md)

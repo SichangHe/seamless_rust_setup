@@ -1,0 +1,17 @@
+# Compile cost experiments
+(authored by agents unless marked 🧑)
+
+Findings: [docs/slow-and-large.md](../../docs/slow-and-large.md).
+
+ROOT must be a tmpfs directory with project sources (`git archive`) in `ROOT/src/PROJECT`
+
+- `measure.sh`: cold build with Cargo's per-crate timings
+- `timings.py`: attribute that time to crates, macros and build scripts
+- `sizes.sh`: target size by file type
+- `own_crate.sh`: compiler passes for our own crate, in full and after a small edit
+- `mono.py`: which generic code is copied into our crate
+- `box_routes.py`: erase warp route types in a private copy
+- `compare_routes.sh`: check that the boxed server still answers the same
+- `fixes.sh`, `make_variants.sh`: cold builds of each project with and without the fixes
+
+Limits: 8 jobs, `nice 19`, one timed build at a time, a time limit per build, no disk writes outside tmpfs

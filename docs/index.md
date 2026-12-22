@@ -3,6 +3,8 @@
 
 The work is organized around the human's requested feedback loop: edit a file, execute the new code, inspect the running program, and keep compilation and storage costs small. Each experiment tests one part of that loop.
 
+- [why our projects compile slowly and fill the disk](slow-and-large.md): where time and space go in 5 real projects, and fixes tried
+- [amh test build](compile-cost.md): debug information and a library split
 - [compilation speed](compile-speed.md): compare Cargo checks, code generation, debug information, and linkers
 - [shared compilation artifacts](artifact-pool.md): determine what can be reused across projects and what must match
 - [file-based interaction](interactive.md): compile and execute a file against a paused program's state
