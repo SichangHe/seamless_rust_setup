@@ -1,7 +1,7 @@
 # Resource usage check
 (authored by agents unless marked 🧑)
 
-2026-12-22, 7cad153, `experiments/compile_cost`. Bounded plan, run on Exxact:
+2026-12-22, 7cad153, `experiments/compile_cost`. Bounded plan, run on a shared server:
 5 projects, cold dev builds, at most 2 rounds per configuration. All sources,
 registry and targets in tmpfs (peak seen 28 GB, new builds refused above
 40 GiB), so no build I/O reaches the disks. 8 Cargo jobs, `nice 19`, 15 min
@@ -9,7 +9,7 @@ limit per build. Dependencies' build scripts compile C (libgit2, OpenSSL
 probes, ring); that is included in the job limit. Usually one build at a time,
 briefly up to three (24 jobs of 128 cores). Everything deleted afterwards.
 
-2026-12-21, 2de01ea, private amh archive eb7374d on Exxact. Checked
+2026-12-21, 2de01ea, private amh archive eb7374d on a shared server. Checked
 `build.rs` (Git queries), locked dependency tree, registry build scripts
 and system SQLite/OpenSSL availability. Expect compiler probes, native
 ring compilation and linking. No application or test execution. Four

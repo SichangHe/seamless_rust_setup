@@ -16,14 +16,15 @@ Compile seconds summed over crates, from `cargo build --timings`.
 |---|---:|---:|---:|
 | amh | 90 | 13% | 9% |
 | mdbook_ls | 150 | 9% | 13% |
-| dw | 165 | 1% | 11% |
+| crawler | 165 | 1% | 11% |
 | TeamTypeV | 317 | 5% | 9% |
 | superterm | 358 | under 1% | 9% |
 
 - "Macro crates" counts macro crates and parsers such as `syn`, recognized by name
 - it misses ordinary crates that are compiled a second time because a macro uses them
-    - dw: 112 crates are compiled twice, 40 of its 165 s
-- superterm compiled fully but failed to link, because Exxact's glibc is too old for one of its libraries
+    - crawler: 112 crates are compiled twice, 40 of its 165 s
+- `crawler` is a private project of ours
+- superterm compiled fully but failed to link, because the server's glibc is too old for one of its libraries
     - its own crate is therefore undercounted
 
 ## Where our own crate's compile goes
@@ -62,8 +63,8 @@ All on private copies.
 ### Drop macros that pull in a second copy of a library
 
 - 🧑 "get rid of procedural macros"
-- dw's `sqlx::query!` runs inside the compiler, so the Postgres driver and Tokio get compiled twice
-- the default build does not use the macro at all; only the `comcrawl-db` tool does, in 5 places
+- crawler's `sqlx::query!` runs inside the compiler, so the Postgres driver and Tokio get compiled twice
+- its default build does not use the macro at all; one optional tool does, in 5 places
 - turning those 5 into `sqlx::query` compiles, but we did not run it against a database
 - cost: the compiler no longer checks those 5 queries against the database
 
@@ -88,14 +89,14 @@ Mean of 2 runs, seconds and MiB of `target/`.
 |---|---:|---:|
 | amh | 21.5 s, 943 | 18.8 s, 552 |
 | mdbook_ls | 27.0 s, 1793 | 25.5 s, 913 |
-| dw | 20.7 s, 1253 | 19.2 s, 837 |
-| dw without sqlx macros | 15.4 s, 986 | 14.3 s, 587 |
+| crawler | 20.7 s, 1253 | 19.2 s, 837 |
+| crawler without sqlx macros | 15.4 s, 986 | 14.3 s, 587 |
 | TeamTypeV | 56.3 s, 3926 | 45.2 s, 1633 |
 | TeamTypeV without cdylib | 55.2 s, 3799 | 46.2 s, 1765 |
 | and without automerge in the build script | 54.5 s, 3623 | 45.2 s, 1688 |
 
 - debug information is the largest single cause of big targets: `setup` removes 33-58%
-- removing sqlx macros from dw saves 26% time and 21% space; with `setup`, 31% and 53%
+- removing sqlx macros from crawler saves 26% time and 21% space; with `setup`, 31% and 53%
 - the TeamTypeV fixes do not speed up first builds; their gain is the faster small edit
     - with `setup` its target even grows, probably because vendored crates count as ours and keep debug information
 
@@ -104,7 +105,7 @@ faster linker and the build directory move.
 
 ## How we measured
 
-- 2026-12-22, Exxact, shared machine at load 25-45 of 128 cores, 8 Cargo jobs, all files in RAM
+- 2026-12-22, shared server at load 25-45 of 128 cores, 8 Cargo jobs, all files in RAM
 - first-build shares: Rust 1.92.0, except TeamTypeV and superterm on 1.100.1; cold builds with fixes: 1.100.1
 - time differences under about 10% are within what the shared machine could cause; sizes repeat exactly
 - `cargo build` only: no tests, no release builds

@@ -29,13 +29,13 @@ run() {
 }
 if [ "${2:-}" = variants ]; then
     for round in 1 2; do
-        run dw_nosqlxmacros nosqlxmacros; run dw_nosqlxmacros setup_nosqlxmacros "${setup[@]}"
+        run crawler_nosqlxmacros nosqlxmacros; run crawler_nosqlxmacros setup_nosqlxmacros "${setup[@]}"
         run teamtypev_slim slim; run teamtypev_slim setup_slim "${setup[@]}"
     done
     rm -rf "$root/target/fix"; exit
 fi
 for round in 1 2; do
-    for p in amh mdbook_ls dw teamtypev; do run $p default; run $p setup "${setup[@]}"; done
+    for p in amh mdbook_ls crawler teamtypev; do run $p default; run $p setup "${setup[@]}"; done
     run teamtypev_nocdylib nocdylib; run teamtypev_nocdylib setup_nocdylib "${setup[@]}"
 done
 rm -rf "$root/target/fix"

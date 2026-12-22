@@ -11,5 +11,5 @@ Use a combination of Opus low and Fable medium agents for all these and let thes
 ## 🤖 Facts
 
 - 🤖 the shame crate is https://github.com/SichangHe/shame.rs
-- 🤖 the human's Rust notes are at `/ssd1/sichanghe.github.io/src/notes/programming/rust.md`
+- 🤖 the human's Rust notes are at `sichanghe.github.io/src/notes/programming/rust.md`
 - 🤖 this repo will be published at github.com/SichangHe/seamless_rust_setup

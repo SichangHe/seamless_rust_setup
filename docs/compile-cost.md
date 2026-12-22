@@ -6,7 +6,7 @@ change alone saved 371 MiB (29%) on a fresh amh test build. I would
 keep the current binary layout for this workload. Moving the code into
 a library increased storage at both debug settings.
 
-## Four test builds on Exxact
+## Four test builds
 
 | Configuration | Cold (s) | Target (MiB) | Edit (s) | Target after edit (MiB) |
 |---|---:|---:|---:|---:|
@@ -28,7 +28,7 @@ the 128 MiB increase. With line tables the archive occupied 51 MiB
 and the increase was 63 MiB.
 
 On 2026-12-21 I built a private archive of agent_manager at `eb7374d`
-on Exxact with Rust 1.100.1, two CPUs and a preloaded registry. Each
+on a shared server with Rust 1.100.1, two CPUs and a preloaded registry. Each
 row started with an empty target on tmpfs. I timed
 `cargo test --locked --offline -j2 --no-run --quiet` with GNU time and
 measured allocated target space with `du -sk target` after each command.
@@ -41,9 +41,9 @@ For the split I moved the original `src/main.rs` to `src/lib.rs`, renamed
 `fn main` to `pub fn run_cli` and had a new three-line binary return
 `amh::run_cli()`. Unit tests stayed with the implementation.
 
-## Earlier Oak test build
+## Earlier test build
 
-I inspected the existing Oak target for agent_manager on 2026-12-21
+I inspected the existing target for agent_manager on 2026-12-21
 (checkout 50c6805, artifacts from multiple revisions). Under
 `target/debug/build/*/*/fingerprint`, only amh had surviving
 `invoked.timestamp` files from 02:19 through 02:24 UTC. Subtracting
