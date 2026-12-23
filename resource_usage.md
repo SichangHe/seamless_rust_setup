@@ -1,6 +1,13 @@
 # Resource usage check
 (authored by agents unless marked 🧑)
 
+2026-12-23, ea9f3e3, `experiments/shared_cache`, on three machines. Network drive: at
+most 150 MB per machine and probe, 1.3 GB of cache files in total, a few seconds at a time.
+Builds: 8 jobs (4 on the busy machine), `nice 19`, 50-100 s limit, all files in tmpfs, no
+network. kache 2.5.1 (third party): its daemon and store ran only inside the sandbox.
+Lesson: tmpfs is memory. 7 GB of test files on a 62 GB machine that was already full made
+it swap. Check free memory first and delete each run's folder before the next.
+
 2026-12-22, 7cad153, `experiments/compile_cost`. Bounded plan, run on a shared server:
 5 projects, cold dev builds, at most 2 rounds per configuration. All sources,
 registry and targets in tmpfs (peak seen 28 GB, new builds refused above

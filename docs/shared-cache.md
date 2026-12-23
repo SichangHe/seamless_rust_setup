@@ -1,0 +1,83 @@
+# One build cache for all machines, on a network drive
+(authored by agents unless marked 🧑)
+
+🧑 "We have Synology and perhaps do some locking that would work across network file systems and. Be able to have some sort of sharding, so. People can read and write together without screwing up each other, and all our machines would use those cache to avoid compiling things again."
+
+It works, and it needs no locks. Three machines shared one cache over NFS: a first build of amh fell from 22 s
+to 5 s, and all three produced the byte-identical program. It needs identical system files on every machine, not
+just the same Rust and libc version.
+
+## Design
+
+- [kache](https://github.com/kunobi-ninja/kache) 2.5.1 as Cargo's `rustc-wrapper`
+    - each machine keeps its own local store; a background process exchanges files with the shared folder
+    - a file is named by a hash of everything that went into it, so two machines never disagree on its content
+    - a file is written under a temporary name, then published whole; readers check its hash
+- sccache 0.22 does not fit: its docs say of a shared local folder "Multiple concurrent servers will race and cause spurious build failures"
+- every machine compiles inside the same unpacked Ubuntu system (`make_root.sh`, 240 MB, no root rights needed)
+
+## Is the network drive safe to share?
+
+3 machines, 4 processes each, 100 files of 128 KiB, NFS 4.1. Ways to publish a file:
+
+| Method | Partial reads | Stale-file errors |
+|---|---:|---:|
+| write in place | 1,101 | 0 |
+| temporary file, then rename | 0 | 43 |
+| temporary file, then link, never replace | 0 | 0 |
+
+Locks (`flock`), 720 additions to shared counters:
+
+| Locks | Additions kept | Longest wait |
+|---|---:|---:|
+| none | 202 | |
+| 1 | 720 | 31.6 s |
+| 16 | 720 | 3.1 s |
+
+- so locks work across machines, and sharding them helps, but publishing whole files avoids waiting at all
+- a killed process's lock was released to another machine within a few seconds; a crashed machine was not tested
+- without a lock, one machine crashed on a half-written counter, so 202 also reflects its missing additions
+
+## What the cache saves
+
+amh, first build, empty local store. A and B run Ubuntu 24.04, C runs 22.04. 8 jobs on A and C, 4 on B.
+
+| Machine | No shared hits | From the cache | CPU before, after |
+|---|---:|---:|---:|
+| A (published the files) | 22.3 s | 4.9 s | 92 s, 4 s |
+| B (busy) | 62.3 s | 15.6 s | 75 s, 8 s |
+| C | 22.0 s | 4.7 s | 87 s, 9 s |
+
+- A used its own system files here, B and C the shared Ubuntu system
+- B's "before" includes writing to the cache, because amh does not build on B's own system
+- publishing costs the first machine about 4 s on a 22 s build
+- one project takes about 160 MB in the shared folder
+
+## "Same libc version" means the same files
+
+- C with its own older system files: 57% hits, 19.7 s instead of 22.0 s
+- A and B differ only in a libc patch, 2.39-0ubuntu8.12 and 8.13, yet macro crates still missed (72% hits, mdbook_ls)
+- one missed macro crate also makes every crate that uses it miss
+- with the shared Ubuntu system: 198 of 221 on all three; the 23 others are build scripts that ran again, 2 to 4 s in total
+- programs built in it need its glibc or newer: ours (2.39) did not start on C (2.35)
+    - so the shared system should be the oldest Ubuntu we run
+
+## When things go wrong
+
+- three machines building at once into an empty cache: no errors, no duplicate files, and no time saved
+- 20 of 198 cached files damaged on purpose: all 20 rejected and compiled again, same program
+    - kache never replaces them, so they stay damaged until someone deletes them
+
+## Before real use
+
+- anyone who can write to the folder can put code into our builds
+    - on a share that maps all users to one owner, file permissions protect nothing; use one that keeps real owners
+- kache never deletes shared files; one daily job must remove old ones
+- not tested: rebuilds after a small edit, and combining it with our own wrapper and the wild linker
+- one read on B from another share did not finish in 80 s, while A took 4.2 s from it
+    - B was short of memory at that moment, partly because of our test files; not retested
+
+## Method
+
+2026-12-23, Rust 1.100.1, one run each, `cargo build` only. All build files in memory.
+Scripts: [experiments/shared_cache](../experiments/shared_cache/).
