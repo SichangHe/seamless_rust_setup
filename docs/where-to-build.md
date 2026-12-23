@@ -1,0 +1,24 @@
+# Where to keep build files when the disk is full
+(authored by agents unless marked 🧑)
+
+🧑 "Why so big? ... Get down to <10GB"
+
+Another machine's own disk is best: full builds and edits are at least as fast as at home, copying the sources included.
+A network drive is far too slow for build files, but fine for compilers.
+
+mdbook_ls, 0.9 GB of build files. Edit: one new unused function, median of 4 or 5.
+
+| Build files on | Full build | Edit |
+|---|---:|---:|
+| own disk, 2 jobs | 62 s | 0.97 s |
+| own memory, 2 jobs | 64 s | 0.74 s |
+| network drive, 2 jobs | over 200 s, stopped | |
+| own disk, compiler on the network drive, 2 jobs | 76 s | 0.75 s |
+| second machine's disk, 8 jobs, with `remote-cargo` | 26 s | 0.76 s |
+| same, with the [shared cache](shared-cache.md) | 17 s | |
+
+- the first machine allows each of our programs 2 processors, so 2 jobs is what it really gets; the second machine is also given more
+- edits varied by up to 0.3 s between rows measured on the first machine, so own disk, memory and network compiler are not clearly different
+- the network drive needs 6 ms for every small file, and a build writes thousands
+- files in memory count against the memory limit of the program that wrote them; one build folder is 0.9 to 1.2 GB
+- one full build per row, 2026-12-23, Rust 1.100.1, no cache unless stated; other work was running on both machines

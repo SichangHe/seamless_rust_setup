@@ -7,6 +7,7 @@ The work is organized around the human's requested feedback loop: edit a file, e
 - [amh test build](compile-cost.md): debug information and a library split
 - [compilation speed](compile-speed.md): compare Cargo checks, code generation, debug information, and linkers
 - [one cache for all machines](shared-cache.md): share compiled files over a network drive
+- [where to keep build files](where-to-build.md): own disk, memory, network drive or another machine
 - [shared compilation artifacts](artifact-pool.md): determine what can be reused across projects and what must match
 - [file-based interaction](interactive.md): compile and execute a file against a paused program's state
 - [hot reload](hot-reload.md): retain state while replacing library code

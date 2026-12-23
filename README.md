@@ -31,6 +31,8 @@ Optional, Linux x86_64: share compiled public crates between machines over a net
 ~/.cargo/seamless_rust_setup/shared-cache on DIR   # also: status, clean, off
 ```
 
+Optional: build on another machine's disk and processors, for a full or slow local disk. Put [`setup/remote-cargo`](setup/remote-cargo) on your `PATH` and use it like `cargo`; its first lines say how to set it up ([measurements](docs/where-to-build.md)).
+
 From a checkout: `setup/install.sh`; undo: `setup/uninstall.sh [--purge]`.
 
 The experiments target Linux. Each study gives its own prerequisites and commands. Toolchains, dependency features, and linkers affect the results; a warm build does not imply that arbitrary changes compile instantly.

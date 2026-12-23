@@ -1,0 +1,17 @@
+#!/bin/sh
+# Run Cargo on another machine's disk and CPU: `remote-cargo test -p foo` works like `cargo test -p foo` in the current folder.
+# Copies the Git work tree there first (changed files only; not what .gitignore names, so no build folders or .env files, but always Cargo.lock),
+# then runs Cargo in the same subfolder, 8 jobs, lowest priority. Refuses (exit 75) when three quarters of the processors there are busy.
+# Programs and tests run there too; nothing is copied back. Path dependencies outside the work tree fail.
+# ~/.config/remote_cargo holds two lines: the ssh host, and an absolute folder there that only you can open. Copies unused for 14 days are deleted.
+set -eu
+[ $# -gt 0 ] || { sed -n 2,6p "$0"; exit 2; }
+{ read -r host; read -r base; } <"${XDG_CONFIG_HOME:-$HOME/.config}/remote_cargo"
+top="$(git rev-parse --show-toplevel)"; sub="$(git rev-parse --show-prefix)"
+work="$base/$(basename "$top")-$(echo "$top" | sha256sum | cut -c1-8)"
+ssh="ssh -o BatchMode=yes -o ConnectTimeout=10 -o ControlMaster=auto -o ControlPath=${XDG_RUNTIME_DIR:-$HOME/.ssh}/remote-cargo-%C -o ControlPersist=600"
+rsync -a --delete --mkpath --filter='+ Cargo.lock' --filter=':- .gitignore' --filter='P target' -e "$ssh" "$top/" "$host:$work/"
+quoted="$(for a in "$@"; do printf " '%s'" "$(printf %s "$a" | sed "s/'/'\\\\''/g")"; done)"
+# shellcheck disable=SC2086
+exec $ssh "$host" "awk -v n=\$(nproc) '{ exit \$1 > n * 0.75 }' /proc/loadavg || { echo 'remote-cargo: $host is busy; build here instead' >&2; exit 75; }
+touch '$work'; find '$base' -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +; cd '$work/$sub' && CARGO_BUILD_JOBS=\${CARGO_BUILD_JOBS:-8} CARGO_TERM_COLOR=never exec nice -n 19 bash -lc 'exec cargo \"\$@\"' cargo$quoted"
