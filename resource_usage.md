@@ -1,6 +1,10 @@
 # Resource usage check
 (authored by agents unless marked 🧑)
 
+2026-12-23, e1a1730, `experiments/debug_info` on an idle 32-core server, all files in tmpfs:
+6 cold builds together at 5 jobs each, then single edits at 8 jobs, `nice 19`, 90 s limit,
+about 7 GB of memory, deleted afterwards. Under a minute in total.
+
 2026-12-23, ea9f3e3, `experiments/shared_cache`, on three machines. Network drive: at
 most 150 MB per machine and probe, 1.3 GB of cache files in total, a few seconds at a time.
 Builds: 8 jobs (4 on the busy machine), `nice 19`, 50-100 s limit, all files in tmpfs, no

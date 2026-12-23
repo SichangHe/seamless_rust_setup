@@ -103,6 +103,28 @@ Mean of 2 runs, seconds and MiB of `target/`.
 `setup` is the debug-information part of [our global settings](../setup/config.toml). It leaves out the
 faster linker and the build directory move.
 
+## How much debug information to keep
+
+🧑 "Let's only keep what we actually use or may use."
+
+We use backtraces, and found no debugger use. Sizes in MiB, edits as the median of 3 rebuilds.
+
+| Project | Level | Target | Program | Edit (ms) |
+|---|---|---:|---:|---:|
+| amh | full | 977 | 140 | 1,505 |
+| amh | lines | 566 | 43 | 1,470 |
+| amh | none | 527 | 33 | 1,391 |
+| mdbook_ls | full | 1,789 | 216 | 1,863 |
+| mdbook_ls | lines | 909 | 59 | 1,675 |
+| mdbook_ls | none | 862 | 51 | 1,637 |
+
+- "lines" is our setting: file and line numbers for our own crates, nothing for dependencies
+- "none" saves only 5 to 7% more, and backtraces then lack file and line numbers
+    - the panic message itself keeps its file and line either way
+- the edit times differ by less than the runs vary, except full against the others for mdbook_ls
+- in a crate's own `Cargo.toml`, leave out `split-debuginfo = "unpacked"`: Windows compilers reject it
+- 2026-12-23, idle 32-core server, Rust 1.100.1, default linker; script: [experiments/debug_info](../experiments/debug_info/measure.sh)
+
 ## How we measured
 
 - 2026-12-22, shared server at load 25-45 of 128 cores, 8 Cargo jobs, all files in RAM
