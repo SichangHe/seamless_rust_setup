@@ -193,6 +193,25 @@ amh after a change to code in use: rebuild, then run all 331 tests. 12 jobs, 3 e
 - keep `--release` for benchmarks and for tests that compute for long
 - script: [test_profile.sh](../experiments/compile_cost/test_profile.sh)
 
+## When tests compute a lot: optimize them lightly
+
+TeamTypeV fully optimizes its tests, because they are slow otherwise. Seconds after an edit in its daemon:
+
+| Test setting | Compile | 95 daemon tests | All 341 tests |
+|---|---:|---:|---:|
+| own code and libraries at 3 (now) | 29 | 50 | 73 |
+| own code at 1, `lto = "off"`, libraries at 3 | 14-17 | 53 | 87 |
+| own code at 3, `lto = "off"` | 19 | 55 | 88 |
+| own code at 1, libraries at 3 | 28 | | 85 |
+| own code at 0, libraries at 3 | 6 | 166 | 128 |
+| everything at 0 | 6 | | over 300 |
+
+- the second row is best: a full run takes as long as now, a partial one 10 to 15 s less
+- `lto = "off"` matters most: by default, optimized builds also optimize across the pieces of our own crate, again after every edit
+- do not judge by the compile time alone: unoptimized own code compiles fastest but makes the daemon tests 3 times slower
+- not applied yet; TeamTypeV's fuzzer was not tried because it needs the internet, so it should stay at 3
+- one run per test number, 3 edits per compile number, 8 jobs, 32-core server at load 4 to 13, 2026-12-23; script: [test_levels.sh](../experiments/compile_cost/test_levels.sh)
+
 ## How we measured
 
 - 2026-12-22, shared server at load 25-45 of 128 cores, 8 Cargo jobs, all files in RAM

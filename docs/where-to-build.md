@@ -22,3 +22,5 @@ mdbook_ls, 0.9 GB of build files. Edit: one new unused function, median of 4 or 
 - the network drive needs 6 ms for every small file, and a build writes thousands
 - files in memory count against the memory limit of the program that wrote them; one build folder is 0.9 to 1.2 GB
 - one full build per row, 2026-12-23, Rust 1.100.1, no cache unless stated; other work was running on both machines
+
+Temporary checkouts: the cleaner deletes a build folder about 10 minutes after its source folder is gone. Six such checkouts in one evening had left 7 GB.
