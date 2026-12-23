@@ -84,17 +84,41 @@ A small amh edit with our installed settings and the wild linker, 5 edits each, 
 - 20 of 198 cached files damaged on purpose: all 20 rejected and compiled again, same program
     - kache never replaces them, so they stay damaged until someone deletes them
 
-## Before real use
+## In use
 
-- anyone who can write to the folder can put code into our builds
-    - on a share that maps all users to one owner, file permissions protect nothing; use one that keeps real owners
-- kache never deletes shared files; one daily job must remove old ones
-- send only dependencies through it, see above
-- not tested: combining it with the cleanup in our own wrapper
-- one read on B from another share did not finish in 80 s, while A took 4.2 s from it
-    - B was short of memory at that moment, partly because of our test files; not retested
+`setup/shared-cache on DIR`, on two machines A and B since 2026-12-23. One command turns it off: `shared-cache off`.
+
+mdbook_ls, first build in a new folder, real setup:
+
+| Machine | No cache | Cached |
+|---|---:|---:|
+| A, 8 jobs | 27.1 s | 17.0 s |
+| B, 2 jobs | 60.7 s | 23.9 s |
+
+- B's first cached build took 40 s: 210 of 267 crates came from A; the rest are macros and crates that use them, because the libc patch differs
+- small edits: median 0.67 s on A and 0.75 s on B, with or without the cache
+- only crates from Cargo's registry go through it, so entries never name our own projects
+- build script runs are not shared: they read the system
+- kache's own cleaning of build folders is off: it would delete files in them
+
+What was tested, on private copies:
+
+- both machines writing at once into an empty folder, then building from it: every library is byte-identical to one kache compiled itself, except one crate (`font_awesome_as_a_crate`) and those that use it, which also differ between two machines without any cache
+    - kache rewrites source paths, so its libraries never equal those of plain rustc; compared on A, and between A and B
+- the same build with another optimization level ran at the same time without errors
+- the project's tests pass on cached libraries
+- folder frozen before a build: 24 s, against 22 s without the cache (amh); frozen in the middle: 26 s
+    - the wrapper asks the folder one question at most every 5 s and compiles normally if no answer comes within 1 s
+    - simulated by stopping a FUSE file system, not the real drive
+- kache missing or crashing: compiles normally
+- size limit: 20 GiB shared, entries older than 30 days deleted, checked daily; 3 GiB on each machine
+
+Limits:
+
+- anyone who can write to the folder can put code into our builds; `shared-cache on` refuses a folder everyone can write to
+- 20 GiB is checked once a day, so it can be exceeded in between
 
 ## Method
 
 2026-12-23, Rust 1.100.1, one run each, `cargo build` only. All build files in memory.
-Scripts: [experiments/shared_cache](../experiments/shared_cache/).
+Scripts: [experiments/shared_cache](../experiments/shared_cache/); `two_machines.sh` and `stalled_share.sh` test the installed form.

@@ -1,0 +1,67 @@
+#!/bin/sh
+# Shared cache of compiled public crates in a folder on a network drive, through kache (pinned, checksum-verified). Linux x86_64.
+#   shared-cache on DIR [LOCAL_SIZE]   turn on; DIR must exist, and whoever can write there can put code into our builds; LOCAL_SIZE like 3GiB (default)
+#   shared-cache off                   turn off and delete this machine's part; DIR stays
+#   shared-cache status
+#   shared-cache clean                 delete shared entries older than SEAMLESS_RUST_SHARE_DAYS (30), then the oldest ones above SEAMLESS_RUST_SHARE_MB (20480);
+#                                      `gc` runs this daily
+set -eu
+home="$(cd "$(dirname "$0")" && pwd)"; cache="$home/cache"; version=2.5.1
+stop() { [ ! -x "$cache/bin/kache" ] || timeout -k 1 20 env KACHE_CONFIG="$cache/config.toml" KACHE_HOST_CONFIG='' "$cache/bin/kache" daemon stop >/dev/null 2>&1 || true; }
+case "${1:-}" in
+on)
+    share="${2:?usage: shared-cache on DIR [LOCAL_SIZE]}"; size="${3:-3GiB}"
+    case "$share" in /*) ;; *) echo "error: DIR must be an absolute path" >&2; exit 1 ;; esac
+    [ "$(uname -sm)" = 'Linux x86_64' ] || { echo "error: only Linux x86_64 is supported" >&2; exit 1; }
+    timeout -s KILL 5 test -w "$share" || { echo "error: $share is not a writable folder, or does not answer" >&2; exit 1; }
+    case "$(stat -c %A "$share")" in ????????w?) echo "error: anyone can write to $share, so anyone could put code into our builds" >&2; exit 1 ;; esac
+    stop; rm -f "$cache/on"; mkdir -p "$cache/bin"; chmod 700 "$cache"
+    if ! "$cache/bin/kache" --version 2>/dev/null | grep -qF "$version"; then
+        tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+        curl -fsSL "https://github.com/kunobi-ninja/kache/releases/download/v$version/kache-x86_64-unknown-linux-musl.tar.gz" -o "$tmp/kache.tar.gz"
+        echo "af8c4f205bde66cf650efd35d9d912f9d631e3a19cbe410850600186cb9d00f1  $tmp/kache.tar.gz" | sha256sum -c --quiet
+        tar -xzf "$tmp/kache.tar.gz" -C "$tmp" --no-same-owner kache kache-engine
+        cp "$tmp/kache" "$tmp/kache-engine" "$cache/bin/"
+    fi
+    # kache's own cleaning and copying of build dirs is off: it would delete files in them
+    cat >"$cache/config.toml" <<T
+[cache]
+local_store = "$cache/store"
+runtime_dir = "$cache/run"
+local_max_size = "$size"
+gc_evict_shared = true
+remote_restore_timeout_secs = 2
+remote_key_listing = false
+prefetch_enabled = false
+daemon_idle_timeout_secs = 1800
+scheduler = false
+seed_new_targets = false
+seed_incremental = false
+auto_clean_orphaned_targets = false
+auto_clean_outdated_units = false
+auto_clean_unused_units_days = 0
+auto_share_target_files = false
+[cache.remote]
+type = "filesystem"
+path = "$share"
+prefix = "artifacts"
+T
+    (umask 007; mkdir -p -m 700 "$cache/run"; mkdir -p "$share/artifacts" "$share/.kache-tmp")
+    rm -f "$cache/verdict"; echo "$share" >"$cache/on"
+    echo "on: $share" ;;
+off)
+    rm -f "$cache/on"; stop; rm -rf "$cache"; echo "off" ;;
+status)
+    [ -f "$cache/on" ] || { echo "off"; exit 0; }
+    echo "on: $(cat "$cache/on"), last seen $(cat "$cache/verdict" 2>/dev/null || echo unused)"
+    timeout -k 1 15 env KACHE_CONFIG="$cache/config.toml" KACHE_HOST_CONFIG='' "$cache/bin/kache" stats | grep -E 'Hit rate|Sources|Time saved|Cache |Limit' ;;
+clean)
+    [ -f "$cache/on" ] || exit 0
+    share="$(cat "$cache/on")"
+    timeout -s KILL 600 sh -c '
+        cd "$1/artifacts" || exit 1
+        find . "$1/.kache-tmp" -type f -mtime "+$2" -delete
+        find v3 -type f -printf "%T@ %s %p\n" | sort -rn | awk -v max="$3" "{ sum += \$2; if (sum > max * 1048576) print \$3 }" | xargs -r rm -f
+        find v3 -mindepth 2 -type d -empty -mtime +1 -delete' sh "$share" "${SEAMLESS_RUST_SHARE_DAYS:-30}" "${SEAMLESS_RUST_SHARE_MB:-20480}" ;;
+*) sed -n 2,7p "$0"; exit 2 ;;
+esac

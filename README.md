@@ -25,6 +25,12 @@ curl -fsSL https://raw.githubusercontent.com/SichangHe/seamless_rust_setup/main/
 # undo and delete build caches: ... | sh -s uninstall --purge
 ```
 
+Optional, Linux x86_64: share compiled public crates between machines over a network folder, with [kache](https://github.com/kunobi-ninja/kache). First builds got 1.6-2.5x faster and small edits stayed the same ([measurements and limits](docs/shared-cache.md)). Whoever can write to the folder can put code into your builds.
+
+```sh
+~/.cargo/seamless_rust_setup/shared-cache on DIR   # also: status, clean, off
+```
+
 From a checkout: `setup/install.sh`; undo: `setup/uninstall.sh [--purge]`.
 
 The experiments target Linux. Each study gives its own prerequisites and commands. Toolchains, dependency features, and linkers affect the results; a warm build does not imply that arbitrary changes compile instantly.

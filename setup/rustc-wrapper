@@ -1,20 +1,43 @@
 #!/bin/sh
-# Cargo `rustc-wrapper`: runs rustc unchanged, records which build dir it used, then starts a background cleanup of unused build dirs.
+# Cargo `rustc-wrapper`: runs rustc, records which build dir it used, then starts a background cleanup of unused build dirs.
 # 🧑 "We need a best-effort DB to what's used when and run background cleanup after each compilation is done (mostly idle)"
 # The DB is one empty file per build dir under `used/`; its mtime is the last compilation there.
+# With the shared cache on (`cache/on` exists, see `shared-cache`), crates from Cargo's registry are compiled through kache, if their output goes
+# to our hashed build dir. Our own crates never are: kache turns off incremental compilation, and entries must not name private projects.
 home="$(dirname "$0")"
 build="${CARGO_HOME:-$HOME/.cargo}/build/"
 stamp=
 prev=
+public=
 for a in "$@"; do
+    case "$a" in */registry/src/*.rs) public=1 ;; esac
     if [ "$prev" = --out-dir ]; then
         case "$a" in "$build"*) rel="${a#"$build"}"; stamp="$home/used/$(echo "$rel" | cut -d/ -f1-2 | tr / _)" ;; esac
-        break
     fi
     prev=$a
 done
-"$@"
-st=$?
+
+# Whether the shared folder answers. One lookup of a new name (never answered from memory), killed after 1 s; the verdict holds 5 s.
+# A dead NFS server blocks every access for good, so nothing else here may touch the folder.
+share_ok() {
+    v="$home/cache/verdict"
+    if [ -n "$(find "$v" -newermt '-5 seconds' 2>/dev/null)" ]; then read -r ok <"$v"; [ "$ok" = up ]; return; fi
+    read -r share <"$home/cache/on"
+    ok=down
+    # shellcheck disable=SC2016
+    timeout -s KILL 1 sh -c '[ ! -e "$1/probe.$$" ] && [ -d "$1/artifacts" ]' sh "$share" 2>/dev/null && ok=up
+    echo "$ok" >"$v.$$" && mv "$v.$$" "$v"
+    [ "$ok" = up ]
+}
+
+st=127
+if [ -n "$public" ] && [ -n "$stamp" ] && [ -f "$home/cache/on" ] && [ -z "${KACHE_DISABLED:-}" ] && share_ok; then
+    # umask: the shared files must stay writable for our group and closed to others. Build script runs are not cached: they read the system.
+    (umask 007; KACHE_CONFIG="$home/cache/config.toml" KACHE_HOST_CONFIG='' KACHE_BUILD_SCRIPT_CACHE=0 exec "$home/cache/bin/kache" "$@")
+    st=$?
+fi
+# not cached, or kache is missing or crashed (a compile error is 1 or 101)
+[ "$st" -lt 126 ] || { "$@"; st=$?; }
 if [ -n "$stamp" ]; then
     mkdir -p "$home/used" && touch "$stamp" 2>/dev/null
     setsid nice -n 19 ionice -c 3 "$home/gc" </dev/null >/dev/null 2>&1 &

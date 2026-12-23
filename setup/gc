@@ -35,3 +35,7 @@ for d in "$build"/*/*/; do
     fi
 done >>"$home/gc.log" 2>&1
 rm -f "$cutoff"
+# once a day, clean the shared cache; the marker comes first, so a dead network drive is not retried every hour
+if [ -f "$home/cache/on" ] && [ -z "$(find "$home/cache/cleaned" -mmin -1440 2>/dev/null)" ]; then
+    touch "$home/cache/cleaned"; "$home/shared-cache" clean >>"$home/gc.log" 2>&1
+fi

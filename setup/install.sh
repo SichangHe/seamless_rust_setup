@@ -10,6 +10,7 @@ begin='# >>> seamless_rust_setup >>>'
 end='# <<< seamless_rust_setup <<<'
 wild_version=0.10.0
 mkdir -p "$dir"
+share="$(cat "$home/cache/on" 2>/dev/null || true)"
 if [ -f "$cfg" ] && grep -qF "$begin" "$cfg"; then "$here/uninstall.sh" >/dev/null; fi
 for t in '\[build\]' '\[profile\.dev\]' '\[profile\.dev\.package\."\*"\]'; do
     if [ -f "$cfg" ] && grep -q "^[[:space:]]*$t" "$cfg"; then
@@ -48,7 +49,8 @@ install_wild() {
 }
 
 mkdir -p "$home"
-cp "$here/rustc-wrapper" "$here/gc" "$home/"
+cp "$here/rustc-wrapper" "$here/gc" "$here/shared-cache" "$home/"
 wild_cfg="$(install_wild)" || wild_cfg=""
 { [ -s "$cfg" ] && echo; echo "$begin"; sed "s|@home@|$home|" "$here/config.toml"; [ -z "$wild_cfg" ] || printf '%s\n' "$wild_cfg"; echo "$end"; } >> "$cfg"
 echo "installed into $cfg (needs Cargo >= 1.91 for build-dir; older Cargo ignores it with a warning)"
+[ -z "$share" ] || "$home/shared-cache" on "$share"

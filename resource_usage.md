@@ -54,6 +54,8 @@ Check date: 2026-12-18. Commit checked: bcfd188. Method: static reading only; no
 - `experiments/compile_cost/split_crate.sh`, `edit_passes.sh` (checked 2026-12-23): two dev builds of amh and about 20 small rebuilds, 16 jobs, about 80 s on an idle 32-core server, all files in RAM (under 3 GB).
 - `experiments/compile_cost/fewer_deps.sh` (checked 2026-12-23): 6 first builds and 9 small rebuilds of amh, 8 jobs, about 150 s on an idle 32-core server, all files in RAM (under 4 GB), downloads crates once.
 - `experiments/shared_cache/edit_cached.sh`, `experiments/compile_cost/test_profile.sh` (checked 2026-12-23): amh builds with 8-12 jobs, at most 24 at once on an idle 32-core server, about 2 minutes each; build files in RAM, 141 MB written to the network drive.
+- `setup/shared-cache` (checked 2026-12-23, kache 2.5.1 docs and parts of its source): a background process per machine, stops after 30 idle minutes; about 150 MB written per project to the shared folder; daily listing of that folder at idle priority; local store up to 3 GiB.
+- `experiments/shared_cache/two_machines.sh`, `stalled_share.sh` (checked 2026-12-23): 3-5 cold builds with 6-8 jobs, files in RAM (about 4 GB per machine).
 
 Before running any experiment: one project and config, limit Cargo jobs, no automated target deletion or repeated trials, set byte and I/O limits, stop on unexpected growth.
 

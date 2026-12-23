@@ -3,6 +3,7 @@
 set -eu
 dir="${CARGO_HOME:-$HOME/.cargo}"
 cfg="$dir/config.toml"
+[ ! -x "$dir/seamless_rust_setup/shared-cache" ] || "$dir/seamless_rust_setup/shared-cache" off >/dev/null
 rm -rf "$dir/seamless_rust_setup"
 if [ "${1:-}" = --purge ]; then rm -rf "$dir/build"; echo "deleted $dir/build"; fi
 [ -f "$cfg" ] && grep -qF '# >>> seamless_rust_setup >>>' "$cfg" || { echo "not installed"; exit 0; }
