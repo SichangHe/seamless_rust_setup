@@ -2,7 +2,7 @@
 # bash, not sh: dash drops environment variables with a hyphen in the name, such as the `CARGO_BIN_EXE_my-tool` Cargo sets for integration tests.
 # Cargo `rustc-wrapper`: runs rustc, records which build dir it used, then starts a background cleanup of unused build dirs.
 # 🧑 "We need a best-effort DB to what's used when and run background cleanup after each compilation is done (mostly idle)"
-# The DB is one empty file per build dir under `used/`; its mtime is the last compilation there.
+# The DB is one file per build dir under `used/`: its mtime is the last compilation there, its content the workspace folder.
 # With the shared cache on (`cache/on` exists, see `shared-cache`), crates from Cargo's registry are compiled through kache, if their output goes
 # to our hashed build dir. Our own crates never are: kache turns off incremental compilation, and entries must not name private projects.
 home="$(dirname "$0")"
@@ -40,7 +40,9 @@ fi
 # not cached, or kache is missing or crashed (a compile error is 1 or 101)
 [ "$st" -lt 126 ] || { "$@"; st=$?; }
 if [ -n "$stamp" ]; then
-    mkdir -p "$home/used" && touch "$stamp" 2>/dev/null
+    mkdir -p "$home/used"
+    # Cargo compiles the packages it was asked for from the workspace folder, others possibly from elsewhere
+    if [ -n "${CARGO_PRIMARY_PACKAGE:-}" ]; then echo "$PWD" >"$stamp"; else touch "$stamp"; fi 2>/dev/null
     setsid nice -n 19 ionice -c 3 "$home/gc" </dev/null >/dev/null 2>&1 &
 fi
 exit $st
