@@ -125,6 +125,24 @@ We use backtraces, and found no debugger use. Sizes in MiB, edits as the median 
 - in a crate's own `Cargo.toml`, leave out `split-debuginfo = "unpacked"`: Windows compilers reject it
 - 2026-12-23, idle 32-core server, Rust 1.100.1, default linker; script: [experiments/debug_info](../experiments/debug_info/measure.sh)
 
+## Where a small amh edit goes now
+
+One added unused function, our settings and the wild linker: 1.89 s (3 edits, within 15 ms). Compiler passes of the third edit:
+
+| Part | Seconds |
+|---|---:|
+| macros, name lookup, type checks, lints | 0.56 |
+| finding the needed generic copies and generating code | 0.36 |
+| linking | 0.27 |
+| saving the compiler's caches for the next edit | 0.19 |
+| not labelled by the compiler | 0.34 |
+| Cargo and process start | 0.17 |
+
+- the machine code generator itself (`LLVM_passes`) takes 0.01 s, so another backend cannot help here
+- most of these passes walk the whole crate, however small the edit; amh is one crate
+- so splitting amh into several crates may help; not tested
+- 2026-12-23, idle 32-core server, Rust 1.100.1; script: [edit_passes.sh](../experiments/compile_cost/edit_passes.sh)
+
 ## How we measured
 
 - 2026-12-22, shared server at load 25-45 of 128 cores, 8 Cargo jobs, all files in RAM
