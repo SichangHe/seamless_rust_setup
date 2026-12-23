@@ -15,6 +15,7 @@ ROOT must be a tmpfs directory with project sources (`git archive`) in `ROOT/src
 - `fixes.sh`, `make_variants.sh`: cold builds of each project with and without the fixes
 - `split_crate.sh`: edit times before and after moving amh's independent modules into a library crate
 - `fewer_deps.sh`: amh with one TLS library, and with `imap` changed to need no `regex`
+- `test_profile.sh`: rebuild and run amh's tests after an edit, with and without `--release`
 - `module_graph.py`: run in a crate's root; prints groups of modules that need each other
 
 Limits: 8 jobs, `nice 19`, one timed build at a time, a time limit per build, no disk writes outside tmpfs

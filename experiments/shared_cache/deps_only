@@ -1,0 +1,4 @@
+#!/bin/sh
+# Test wrapper: crates Cargo compiles incrementally (our own) go straight to rustc, everything else through kache.
+for a in "$@"; do case "$a" in incremental=*|-Cincremental=*) exec "$@" ;; esac; done
+exec "${R:-/dev/shm/srs_kc}/bin/kache" "$@"

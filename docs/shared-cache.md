@@ -53,6 +53,22 @@ amh, first build, empty local store. A and B run Ubuntu 24.04, C runs 22.04. 8 j
 - publishing costs the first machine about 4 s on a 22 s build
 - one project takes about 160 MB in the shared folder
 
+## Keep our own crates out of it
+
+A small amh edit with our installed settings and the wild linker, 5 edits each, machine A:
+
+| Setup | First build | Edit |
+|---|---:|---:|
+| no cache | 22.1 s | 1.8 s |
+| every crate through the cache | 3.4 s | 8.3-9.8 s |
+| only dependencies through the cache | 15.0 s | 1.9 s |
+
+- kache turns off incremental compilation, so an edit compiles all of our crate again
+- a wrapper that sends crates with an `incremental=` argument straight to rustc avoids this ([deps_only](../experiments/shared_cache/deps_only))
+- the 3.4 s needs somebody to have built exactly this version of amh before; 15.0 s is the usual case
+- so for amh the cache saves 7 s and 72% of the CPU time per first build; projects with more dependencies should gain more (not measured)
+- the wild linker works with it
+
 ## "Same libc version" means the same files
 
 - C with its own older system files: 57% hits, 19.7 s instead of 22.0 s
@@ -73,7 +89,8 @@ amh, first build, empty local store. A and B run Ubuntu 24.04, C runs 22.04. 8 j
 - anyone who can write to the folder can put code into our builds
     - on a share that maps all users to one owner, file permissions protect nothing; use one that keeps real owners
 - kache never deletes shared files; one daily job must remove old ones
-- not tested: rebuilds after a small edit, and combining it with our own wrapper and the wild linker
+- send only dependencies through it, see above
+- not tested: combining it with the cleanup in our own wrapper
 - one read on B from another share did not finish in 80 s, while A took 4.2 s from it
     - B was short of memory at that moment, partly because of our test files; not retested
 

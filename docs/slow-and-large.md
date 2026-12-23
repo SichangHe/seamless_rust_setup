@@ -178,11 +178,26 @@ First builds yes, edits no. We tried two cuts on a private copy.
 - for new projects: choose one TLS library at the start, and look at what a dependency pulls in (`cargo tree`)
 - 2 first builds and 3 edits per row, 8 jobs, idle 32-core server, 2026-12-23; the changed amh was only built, not run; script: [fewer_deps.sh](../experiments/compile_cost/fewer_deps.sh)
 
+## Test without `--release`
+
+amh after a change to code in use: rebuild, then run all 331 tests. 12 jobs, 3 edits.
+
+| Command | First build | Rebuild | Tests run |
+|---|---:|---:|---:|
+| `cargo test` | 21 s | 3 s | 3 s |
+| `cargo test --release` | 41 s | 22-25 s | 3 s |
+
+- same tests, same results; optimizing the tests saved no time
+- with 2 jobs a release rebuild took over 80 s, the plain one about 4 s
+- incremental release builds do not fix it: over 25 s with 2 jobs
+- keep `--release` for benchmarks and for tests that compute for long
+- script: [test_profile.sh](../experiments/compile_cost/test_profile.sh)
+
 ## How we measured
 
 - 2026-12-22, shared server at load 25-45 of 128 cores, 8 Cargo jobs, all files in RAM
 - first-build shares: Rust 1.92.0, except TeamTypeV and superterm on 1.100.1; cold builds with fixes: 1.100.1
 - time differences under about 10% are within what the shared machine could cause; sizes repeat exactly
-- `cargo build` only: no tests, no release builds
+- `cargo build` only, except where a section says otherwise
 - scripts: [experiments/compile_cost](../experiments/compile_cost/README.md)
 - earlier study of amh alone: [compile-cost.md](compile-cost.md)
