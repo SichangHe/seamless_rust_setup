@@ -1,4 +1,5 @@
-#!/bin/sh
+#!/bin/bash
+# bash, not sh: dash drops environment variables with a hyphen in the name, such as the `CARGO_BIN_EXE_my-tool` Cargo sets for integration tests.
 # Cargo `rustc-wrapper`: runs rustc, records which build dir it used, then starts a background cleanup of unused build dirs.
 # 🧑 "We need a best-effort DB to what's used when and run background cleanup after each compilation is done (mostly idle)"
 # The DB is one empty file per build dir under `used/`; its mtime is the last compilation there.
