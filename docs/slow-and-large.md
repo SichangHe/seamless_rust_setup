@@ -140,8 +140,25 @@ One added unused function, our settings and the wild linker: 1.89 s (3 edits, wi
 
 - the machine code generator itself (`LLVM_passes`) takes 0.01 s, so another backend cannot help here
 - most of these passes walk the whole crate, however small the edit; amh is one crate
-- so splitting amh into several crates may help; not tested
 - 2026-12-23, idle 32-core server, Rust 1.100.1; script: [edit_passes.sh](../experiments/compile_cost/edit_passes.sh)
+
+## Does splitting amh into several crates help edits?
+
+Only a little, unless its modules are untangled first.
+We moved the 13 modules that need no others (7,500 of 40,800 lines) into a library crate.
+
+| Edit in | One crate | Split |
+|---|---:|---:|
+| the large remaining part | 1.78 s | 1.54 s |
+| the moved part | 1.78 s | 2.07 s |
+
+- an edit in the moved part is slower because both crates are compiled again
+- 39 of the 182 commits since Nov 20 touched the moved part, so the average edit would go from 1.78 to about 1.65 s, 7% (weighted by commits, not by real rebuilds)
+- the other 33,000 lines are one group of 36 modules that all need each other, directly or not, so Rust cannot split them as they are
+- the most edited modules (`watch`, `actions`, `zulip`, `cli`) are in that group
+- inference, not tested: time falls about 0.03 s per 1,000 lines moved out, so a crate holding only `watch`, `actions`, `cli` and `main` (6,600 lines) would rebuild in about 0.7 s; that needs a rewrite of how the modules call each other
+- verdict: not worth doing for speed alone; for new projects, keep modules free of circular use so that a split stays possible
+- 5 edits per number, all within 75 ms; scripts: [split_crate.sh](../experiments/compile_cost/split_crate.sh), [module_graph.py](../experiments/compile_cost/module_graph.py)
 
 ## How we measured
 

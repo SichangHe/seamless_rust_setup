@@ -51,6 +51,7 @@ Check date: 2026-12-18. Commit checked: bcfd188. Method: static reading only; no
 - `compile_speed/bench.py`: 5 timed edits x 10 runs per config, `rm -rf` of the Cargo target before each rebuild; cold builds, linking and dependency downloads can saturate disk and all cores. Optional `-Zthreads=8`.
 - `artifact_pool/pool_bench.py`, `portability.py`, `isolated.py`: `shutil.rmtree` of output trees, Cargo fetch and builds; separate/shared target dirs multiply files and cache writes.
 - `hot_reload/run.sh`, `interactive/smoke.sh`, `agent_dev/smoke.sh`, `task_monitor/demo.sh`: single `cargo build`s (some release, with Tokio); moderate CPU and disk.
+- `experiments/compile_cost/split_crate.sh`, `edit_passes.sh` (checked 2026-12-23): two dev builds of amh and about 20 small rebuilds, 16 jobs, about 80 s on an idle 32-core server, all files in RAM (under 3 GB).
 
 Before running any experiment: one project and config, limit Cargo jobs, no automated target deletion or repeated trials, set byte and I/O limits, stop on unexpected growth.
 
