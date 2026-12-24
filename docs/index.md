@@ -11,6 +11,7 @@ The work is organized around the human's requested feedback loop: edit a file, e
 - [shared compilation artifacts](artifact-pool.md): determine what can be reused across projects and what must match
 - [file-based interaction](interactive.md): compile and execute a file against a paused program's state
 - [hot reload](hot-reload.md): retain state while replacing library code
+- [compiler daemon, interpreter, hot patching](compiler-daemon.md): how much they could save at most
 - [task monitoring](task-monitor.md): inspect registered asynchronous tasks and request cancellation
 - [integrated file and task control](agent-dev.md): submit Rust files, report compiler failures, and observe cancellation in one host
 - [dependency size](dependency-bloat.md): measure feature choices and smaller alternatives

@@ -47,7 +47,7 @@
   - official README: "Use our experimental `dx serve --hotpatch` to update Rust code in real time"
     - [Dioxus README, instant hot-reloading](https://github.com/DioxusLabs/dioxus#instant-hot-reloading)
   - verified source wording 2026-10-06; Dioxus was not installed or benchmarked
-  - recommendation: inspect its patch mechanism and platform constraints before inventing a general patcher
+  - tried on 2026-12-24, with timings and traps: [compiler daemon, interpreter, hot patching](compiler-daemon.md)
 - recommendation: choose a reload boundary around application logic and keep state ownership in stable host code
   - changing state layout needs explicit conversion or restart
   - versioned C ABI plus serialized or host-owned data reduces Rust ABI assumptions

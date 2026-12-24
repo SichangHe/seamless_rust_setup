@@ -1,0 +1,10 @@
+[package]
+name = "split"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+analyzeme = { git = "https://github.com/rust-lang/measureme", branch = "stable" }
+
+[workspace]
