@@ -39,7 +39,7 @@ for d in "$build"/*/*/; do
         [ -z "$recent" ] || continue
     fi
     set --
-    for l in "$d"/*/.cargo-build-lock; do [ -e "$l" ] && set -- "$@" flock -n "$l"; done
+    for l in "$d"/*/.cargo-build-lock "$d"/*/*/.cargo-build-lock; do [ -e "$l" ] && set -- "$@" flock -n "$l"; done
     if "$@" rm -rf "$d"; then
         rm -f "$stamp"; rmdir "$(dirname "$d")" 2>/dev/null
         echo "$(date -Is) deleted $d"
