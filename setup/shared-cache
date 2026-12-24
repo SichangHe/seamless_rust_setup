@@ -54,6 +54,7 @@ off)
 status)
     [ -f "$cache/on" ] || { echo "off"; exit 0; }
     echo "on: $(cat "$cache/on"), last seen $(cat "$cache/verdict" 2>/dev/null || echo unused)"
+    "$home/cache-daemon"
     timeout -k 1 15 env KACHE_CONFIG="$cache/config.toml" KACHE_HOST_CONFIG='' "$cache/bin/kache" stats | grep -E 'Hit rate|Sources|Time saved|Cache |Limit' ;;
 clean)
     [ -f "$cache/on" ] || exit 0

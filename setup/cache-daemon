@@ -1,0 +1,18 @@
+#!/bin/sh
+# Make sure the shared cache's daemon runs, as its own systemd user service with at most 512 MB (it used 100 MB at most).
+# Otherwise kache starts it inside the calling job, where it outlives the job, holds the job's memory reservation and dies with the job's limit.
+# Without a systemd user session this does nothing, and kache starts the daemon itself.
+cache="$(dirname "$0")/cache"; run="$cache/run"
+up() {
+    pid="$(sed -n 's/.*"pid":\([0-9]*\).*"phase":"ready".*/\1/p' "$run/daemon.state.json" 2>/dev/null)"
+    [ -n "$pid" ] && read -r name 2>/dev/null <"/proc/$pid/comm" && [ "$name" = kache-engine ]
+}
+up && exit 0
+command -v systemd-run >/dev/null || exit 0
+# one caller starts it, the others wait: a build runs many compilers at once
+exec 9>"$run/start.lock"
+flock -w 5 9 || exit 0
+up && exit 0
+timeout 5 systemd-run --user --quiet --collect --unit=seamless-rust-cache -p MemoryMax=512M -p MemorySwapMax=0 -p Nice=10 -p UMask=0007 \
+    -E KACHE_CONFIG="$cache/config.toml" -E KACHE_HOST_CONFIG= "$cache/bin/kache" daemon run 9>&- 2>/dev/null || exit 0
+i=0; until up || [ $i -ge 60 ]; do sleep 0.05; i=$((i + 1)); done

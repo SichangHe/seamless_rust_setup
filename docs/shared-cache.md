@@ -130,3 +130,10 @@ Limits:
 
 2026-12-23, Rust 1.100.1, one run each, `cargo build` only. All build files in memory.
 Scripts: [experiments/shared_cache](../experiments/shared_cache/); `two_machines.sh` and `stalled_share.sh` test the installed form.
+
+## The background process
+
+- kache keeps a daemon running for 30 minutes after its last use. Started by a build, it belonged to that build's systemd scope: it kept the job's memory reservation after the job ended, and died with it at a memory limit
+- `setup/cache-daemon` now starts it first, as its own systemd user service `seamless-rust-cache`, at most 512 MB (100 MB was its highest use). The check costs 4 ms per compiled public crate
+- the cleaner, which waits a minute before it starts, also runs outside the job
+- without a systemd user session (some sandboxes), kache starts the daemon inside the job as before

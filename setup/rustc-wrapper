@@ -33,6 +33,7 @@ share_ok() {
 
 st=127
 if [ -n "$public" ] && [ -n "$stamp" ] && [ -f "$home/cache/on" ] && [ -z "${KACHE_DISABLED:-}" ] && share_ok; then
+    "$home/cache-daemon"
     # umask: the shared files must stay writable for our group and closed to others. Build script runs are not cached: they read the system.
     (umask 007; KACHE_CONFIG="$home/cache/config.toml" KACHE_HOST_CONFIG='' KACHE_BUILD_SCRIPT_CACHE=0 exec "$home/cache/bin/kache" "$@")
     st=$?
