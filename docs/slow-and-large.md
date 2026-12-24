@@ -50,6 +50,8 @@ Seconds in compiler passes. Each number is one of two runs that agreed within 6%
 
 ## What we tried
 
+Later, larger trials of vendoring, fewer generics and no procedural macros: [vendor-generics-macros.md](vendor-generics-macros.md).
+
 All on private copies.
 
 ### Erase types where a library nests them

@@ -4,6 +4,7 @@
 The work is organized around the human's requested feedback loop: edit a file, execute the new code, inspect the running program, and keep compilation and storage costs small. Each experiment tests one part of that loop.
 
 - [why our projects compile slowly and fill the disk](slow-and-large.md): where time and space go in 5 real projects, and fixes tried
+- [vendoring, fewer generics, no procedural macros](vendor-generics-macros.md): each tried on a real project, each saves about 10%
 - [amh test build](compile-cost.md): debug information and a library split
 - [compilation speed](compile-speed.md): compare Cargo checks, code generation, debug information, and linkers
 - [one cache for all machines](shared-cache.md): share compiled files over a network drive

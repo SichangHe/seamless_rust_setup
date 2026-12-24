@@ -1,6 +1,11 @@
 # Resource usage check
 (authored by agents unless marked 🧑)
 
+2026-12-24, ded6237, `stub_unused.sh`, `fewer_generics.sh`, `no_proc_macros.sh` on a shared 56-core server:
+at most 24 jobs in total, lowest priority, waits while the load is above 40-45, 15 GB of files
+in memory, no disk writes; 1 to 2 minutes per project and step, TeamTypeV up to 5. The emptied
+libraries can make the compiler hang if a needed function is missing: every build has a time limit.
+
 2026-12-23, e1a1730, `experiments/debug_info` on an idle 32-core server, all files in tmpfs:
 6 cold builds together at 5 jobs each, then single edits at 8 jobs, `nice 19`, 90 s limit,
 about 7 GB of memory, deleted afterwards. Under a minute in total.

@@ -17,6 +17,11 @@ ROOT must be a tmpfs directory with project sources (`git archive`) in `ROOT/src
 - `fewer_deps.sh`: amh with one TLS library, and with `imap` changed to need no `regex`
 - `test_profile.sh`: rebuild and run amh's tests after an edit, with and without `--release`
 - `test_levels.sh`: the same for TeamTypeV at three optimization levels, with part of the tests and all of them
+- `env.sh`: toolchain and folders for the scripts below, findings in [vendor-generics-macros.md](../../docs/vendor-generics-macros.md)
+- `stub_unused.sh`, `used_lines.py`, `stub_unused/`: empty all dependency functions that no program of the build contains, then time and test
+- `analyze.sh`, `used_code.py`, `whatif.py`: share of each library's code that reaches the program; a measured build replayed without macros or named crates
+- `fewer_generics.sh`, `generics_apply.py`, `generics_shared.rs` (goes to `src/shared.rs`): amh with shared collecting and sorting
+- `no_proc_macros.sh`, `gen_impls.py`, `macro_times.py`: TeamTypeV with generated code instead of procedural macros; time per macro
 - `module_graph.py`: run in a crate's root; prints groups of modules that need each other
 
 Limits: 8 jobs, `nice 19`, one timed build at a time, a time limit per build, no disk writes outside tmpfs
