@@ -208,10 +208,11 @@ TeamTypeV fully optimizes its tests, because they are slow otherwise. Seconds af
 | own code at 0, libraries at 3 | 6 | 166 | 128 |
 | everything at 0 | 6 | | over 300 |
 
-- the second row is best: a full run takes as long as now, a partial one 10 to 15 s less
+- the second row was best on that day: a full run took as long as now, a partial one 10 to 15 s less
 - `lto = "off"` matters most: by default, optimized builds also optimize across the pieces of our own crate, again after every edit
 - do not judge by the compile time alone: unoptimized own code compiles fastest but makes the daemon tests 3 times slower
-- not applied yet; TeamTypeV's fuzzer was not tried because it needs the internet, so it should stay at 3
+- not applied: a day later, with many more heavy tests, the second row was no longer better. Library tests only: compile 16 to 10 s, all 367 tests 150 to 181 s
+    - so measure again when the tests change; light optimization pays only while compiling takes longer than testing
 - one run per test number, 3 edits per compile number, 8 jobs, 32-core server at load 4 to 13, 2026-12-23; script: [test_levels.sh](../experiments/compile_cost/test_levels.sh)
 
 ## How we measured
