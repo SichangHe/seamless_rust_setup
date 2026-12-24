@@ -86,7 +86,7 @@ A small amh edit with our installed settings and the wild linker, 5 edits each, 
 
 ## In use
 
-`setup/shared-cache on DIR`, on two machines A and B since 2026-12-23. One command turns it off: `shared-cache off`.
+`setup/shared-cache on DIR`, on two machines A and B since 2026-12-23, on D, E and F since 2026-12-24. One command turns it off: `shared-cache off`.
 
 mdbook_ls, first build in a new folder, real setup:
 
@@ -95,6 +95,15 @@ mdbook_ls, first build in a new folder, real setup:
 | A, 8 jobs | 27.1 s | 17.0 s |
 | B, 2 jobs | 60.7 s | 23.9 s |
 
+| D, 8 jobs, busy | 37.7 s | 26.0 s |
+| E, 8 jobs | 33.1 s | 20.5 s |
+| F, 8 jobs | 29.3 s | 18.0 s |
+
+- compile work (processor seconds): D 155 to 58, E 155 to 33, F 134 to 27
+- D, E and F had never built it. D got 209 of 266 crates, E 265 and F 264: D has a newer libc patch than A and B, E the same as D, F the same as B
+    - so the first machine with a new libc patch compiles macros again, and the next ones get them from it
+- about 15 s of a cached build is our own code, which never goes through the cache
+- on D, small edits take 0.38 to 0.49 s with the cache, 0.42 to 0.51 s without; on each of D, E and F all 9 tests pass and a missing shared folder does not stop a build
 - B's first cached build took 40 s: 210 of 267 crates came from A; the rest are macros and crates that use them, because the libc patch differs
 - small edits: median 0.67 s on A and 0.75 s on B, with or without the cache
 - only crates from Cargo's registry go through it, so entries never name our own projects
