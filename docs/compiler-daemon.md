@@ -5,7 +5,7 @@
 🧑 "ideally, we would have some extremely fast compilation for Rust that would be like. Interpreter, perhaps, or JIT."
 
 Verdict: build none of them ourselves. A daemon and an interpreter each have a limit well below 2x on our projects, and Rust developers are building the daemon.
-The size of the edited crate matters more: a small one rebuilds in 0.3 to 0.5 s with today's compiler, amh in 2.7 s.
+Small projects are fast already (mdlp: under 0.5 s after an edit), but that does not show that splitting a large crate helps: for amh, the split we tried gained [about 7%](slow-and-large.md).
 
 ## Limits, measured on our projects
 
