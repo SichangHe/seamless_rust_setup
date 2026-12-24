@@ -94,7 +94,6 @@ mdbook_ls, first build in a new folder, real setup:
 |---|---:|---:|
 | A, 8 jobs | 27.1 s | 17.0 s |
 | B, 2 jobs | 60.7 s | 23.9 s |
-
 | D, 8 jobs, busy | 37.7 s | 26.0 s |
 | E, 8 jobs | 33.1 s | 20.5 s |
 | F, 8 jobs | 29.3 s | 18.0 s |
