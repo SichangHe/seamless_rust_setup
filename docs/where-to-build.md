@@ -24,3 +24,10 @@ mdbook_ls, 0.9 GB of build files. Edit: one new unused function, median of 4 or 
 - one full build per row, 2026-12-23, Rust 1.100.1, no cache unless stated; other work was running on both machines
 
 Temporary checkouts: the cleaner deletes a build folder about 10 minutes after its source folder is gone. Six such checkouts in one evening had left 7 GB.
+
+`remote-cargo` on a machine shared with others:
+
+- at most 2 builds at once, each on its own 8 processors, tests included, at the lowest priority and for at most 30 minutes; a third build waits
+- it can run a command of yours first, such as a check of a reservation calendar, and sends nothing if that fails
+- it needs a `Cargo.toml`, and leaves out untracked files outside that project
+    - its first version copied the whole Git folder even for `--help`, private untracked files included

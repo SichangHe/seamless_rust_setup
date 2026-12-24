@@ -1,17 +1,36 @@
 #!/bin/sh
 # Run Cargo on another machine's disk and CPU: `remote-cargo test -p foo` works like `cargo test -p foo` in the current folder.
-# Copies the Git work tree there first (changed files only; not what .gitignore names, so no build folders or .env files, but always Cargo.lock),
-# then runs Cargo in the same subfolder, 8 jobs, lowest priority. Refuses (exit 75) when three quarters of the processors there are busy.
+# Copies the Git work tree there first (changed files only; not what .gitignore names, so no build folders or .env files, but always Cargo.lock;
+# nor untracked files outside the Cargo project, which may be private),
+# then runs Cargo in the same subfolder at the lowest priority. At most 2 builds run there at once, each on its own 8 processors, tests included,
+# and for at most 30 minutes; a third waits up to 10. Refuses (exit 75) when that wait is over, or when three quarters of the processors are busy.
 # Programs and tests run there too; nothing is copied back. Path dependencies outside the work tree fail.
-# ~/.config/remote_cargo holds two lines: the ssh host, and an absolute folder there that only you can open. Copies unused for 14 days are deleted.
+# ~/.config/remote_cargo holds the ssh host, an absolute folder there that only you can open, and optionally a command to run first, one per line.
+# If that command fails, nothing is sent: use it to respect a reservation calendar. Copies unused for 14 days are deleted.
 set -eu
-[ $# -gt 0 ] || { sed -n 2,6p "$0"; exit 2; }
-{ read -r host; read -r base; } <"${XDG_CONFIG_HOME:-$HOME/.config}/remote_cargo"
-top="$(git rev-parse --show-toplevel)"; sub="$(git rev-parse --show-prefix)"
+case "${1:-}" in ''|-h|--help|help) sed -n 2,9p "$0"; exit 2 ;; esac
+gate=
+{ read -r host; read -r base; read -r gate || :; } <"${XDG_CONFIG_HOME:-$HOME/.config}/remote_cargo"
+top="$(realpath "$(git rev-parse --show-toplevel)")"; sub="$(git rev-parse --show-prefix)"
+project=; d=$(pwd -P)
+while :; do [ ! -f "$d/Cargo.toml" ] || project=$d; [ "$d" != "$top" ] && [ "$d" != / ] || break; d=$(dirname "$d"); done
+[ -n "$project" ] || { echo "remote-cargo: no Cargo.toml here or above; go to the project's folder" >&2; exit 2; }
+[ -z "$gate" ] || sh -c "$gate" || { echo "remote-cargo: not now, see above; build here instead" >&2; exit 75; }
 work="$base/$(basename "$top")-$(echo "$top" | sha256sum | cut -c1-8)"
 ssh="ssh -o BatchMode=yes -o ConnectTimeout=10 -o ControlMaster=auto -o ControlPath=${XDG_RUNTIME_DIR:-$HOME/.ssh}/remote-cargo-%C -o ControlPersist=600"
-rsync -a --delete --mkpath --filter='+ Cargo.lock' --filter=':- .gitignore' --filter='P target' -e "$ssh" "$top/" "$host:$work/"
+# untracked paths outside the project, with rsync's wildcards escaped; names Git must quote (newline, `"`) stop the copy
+hidden="$(git -C "$top" -c core.quotePath=false ls-files --others --exclude-standard --directory -- . ":(exclude,top,literal)${project#"$top"/}")"
+[ "$project" != "$top" ] || hidden=
+case "$hidden" in *\"*) echo "remote-cargo: untracked files with odd names outside the project; not copying" >&2; exit 2 ;; esac
+printf '%s\n' "$hidden" | sed -n 's/[][*?\\]/\\&/g; s|^.|- /&|p' | rsync -a --delete --mkpath --filter='merge -' --filter='+ Cargo.lock' --filter=':- .gitignore' --filter='P target' -e "$ssh" "$top/" "$host:$work/"
 quoted="$(for a in "$@"; do printf " '%s'" "$(printf %s "$a" | sed "s/'/'\\\\''/g")"; done)"
+# The slot's file descriptor is closed for Cargo, so a background process it leaves behind does not keep the slot.
 # shellcheck disable=SC2086
-exec $ssh "$host" "awk -v n=\$(nproc) '{ exit \$1 > n * 0.75 }' /proc/loadavg || { echo 'remote-cargo: $host is busy; build here instead' >&2; exit 75; }
-touch '$work'; find '$base' -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +; cd '$work/$sub' && CARGO_BUILD_JOBS=\${CARGO_BUILD_JOBS:-8} CARGO_TERM_COLOR=never exec nice -n 19 bash -lc 'exec cargo \"\$@\"' cargo$quoted"
+exec $ssh "$host" "n=\$(nproc); awk -v n=\$n '{ exit \$1 > n * 0.75 }' /proc/loadavg || { echo 'remote-cargo: $host is busy; build here instead' >&2; exit 75; }
+touch '$work'; find '$base' -mindepth 1 -maxdepth 1 ! -name '.slot*' -mtime +14 -exec rm -rf {} +; cd '$work/$sub' || exit
+slot=1; exec 9>'$base/.slot1'
+flock -n 9 || { slot=2; exec 9>'$base/.slot2'; flock -n 9; } || {
+    slot=\$((\$\$ % 2 + 1)); exec 9>'$base/.slot'\$slot; echo 'remote-cargo: 2 builds are running, waiting up to 10 minutes' >&2
+    flock -w 600 9 || { echo 'remote-cargo: still no free slot; try later' >&2; exit 75; }; }
+first=\$((n / 2 - 8 * slot)); [ \$first -ge 0 ] || first=0; last=\$((first + 7)); [ \$last -lt \$n ] || last=\$((n - 1))
+CARGO_TERM_COLOR=never taskset -c \$first-\$last nice -n 19 ionice -c 3 timeout -k 10 30m bash -lc 'exec cargo \"\$@\"' cargo$quoted 9>&-"
