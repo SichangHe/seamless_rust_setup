@@ -4,14 +4,25 @@
 # nor untracked files outside the Cargo project, which may be private),
 # then runs Cargo in the same subfolder at the lowest priority. At most 2 builds run there at once, each on its own 8 processors, tests included,
 # and for at most 30 minutes; a third waits up to 10. Refuses (exit 75) when that wait is over, or when three quarters of the processors are busy.
-# Programs and tests run there too; nothing is copied back. Path dependencies outside the work tree fail.
+# Programs and tests run there too. Nothing is copied back, so it refuses commands that change files, such as `fmt` and `fix`. Path dependencies outside the work tree fail.
 # ~/.config/remote_cargo holds the ssh host, an absolute folder there that only you can open, and optionally a command to run first, one per line.
 # If that command fails, nothing is sent: use it to respect a reservation calendar. Copies unused for 14 days are deleted.
 set -eu
 case "${1:-}" in ''|-h|--help|help) sed -n 2,9p "$0"; exit 2 ;; esac
+# Commands that exist to change files here would only change the copy. The command is the first argument that is no `+toolchain` or option.
+command=; check=; fix=
+for a in "$@"; do
+    case "$a" in --) break ;; --check) check=1 ;; --fix) fix=1 ;; +*|-*) ;; *) command="${command:-$a}" ;; esac
+done
+case "$command" in
+    fmt) [ -n "$check" ] || fix=1 ;;
+    fix|add|remove|rm|update|generate-lockfile|new|init|vendor) fix=1 ;;
+esac
+[ -z "$fix" ] || { echo "remote-cargo: this changes files, and nothing is copied back; use cargo here" >&2; exit 2; }
 gate=
 { read -r host; read -r base; read -r gate || :; } <"${XDG_CONFIG_HOME:-$HOME/.config}/remote_cargo"
-top="$(realpath "$(git rev-parse --show-toplevel)")"; sub="$(git rev-parse --show-prefix)"
+top="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "remote-cargo: not in a Git repository, so it cannot tell which files to copy; use cargo here, or run git init" >&2; exit 2; }
+top="$(realpath "$top")"; sub="$(git rev-parse --show-prefix)"
 project=; d=$(pwd -P)
 while :; do [ ! -f "$d/Cargo.toml" ] || project=$d; [ "$d" != "$top" ] && [ "$d" != / ] || break; d=$(dirname "$d"); done
 [ -n "$project" ] || { echo "remote-cargo: no Cargo.toml here or above; go to the project's folder" >&2; exit 2; }
