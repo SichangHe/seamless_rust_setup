@@ -43,5 +43,7 @@ slot=1; exec 9>'$base/.slot1'
 flock -n 9 || { slot=2; exec 9>'$base/.slot2'; flock -n 9; } || {
     slot=\$((\$\$ % 2 + 1)); exec 9>'$base/.slot'\$slot; echo 'remote-cargo: 2 builds are running, waiting up to 10 minutes' >&2
     flock -w 600 9 || { echo 'remote-cargo: still no free slot; try later' >&2; exit 75; }; }
-first=\$((n / 2 - 8 * slot)); [ \$first -ge 0 ] || first=0; last=\$((first + 7)); [ \$last -lt \$n ] || last=\$((n - 1))
-CARGO_TERM_COLOR=never taskset -c \$first-\$last nice -n 19 ionice -c 3 timeout -k 10 30m bash -lc 'exec cargo \"\$@\"' cargo$quoted 9>&-"
+# Numbers of 8 processors we may use. Others may be isolated (\`isolcpus\`): Linux then leaves all threads of a build on one of them.
+cpus=\$(awk -v slot=\$slot '/^Cpus_allowed_list/ { m = split(\$2, r, \",\"); for (i = 1; i <= m; i++) { split(r[i] \"-\" r[i], e, \"-\"); for (c = e[1]; c <= e[2]; c++) a[n++] = c }
+    f = int(n / 2) - 8 * slot; if (f < 0) f = 0; for (i = f; i < f + 8 && i < n; i++) s = s \",\" a[i]; print substr(s, 2) }' /proc/self/status)
+CARGO_TERM_COLOR=never taskset -c \$cpus nice -n 19 ionice -c 3 timeout -k 10 30m bash -lc 'exec cargo \"\$@\"' cargo$quoted 9>&-"
