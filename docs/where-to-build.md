@@ -28,6 +28,9 @@ Temporary checkouts: the cleaner deletes a build folder about 10 minutes after i
 `remote-cargo` on a machine shared with others:
 
 - at most 2 builds at once, each on its own 8 processors, tests included, at the lowest priority and for at most 30 minutes; a third build waits
+- it chooses among the processors your login may use. Before 2026-12-25 it always counted from 0, but some servers isolate those (`isolcpus`),
+    and Linux then keeps all threads of a build on 1 processor. An optimized rebuild took 40 instead of 8 s, a first build 260 instead of 51 s.
+    To check a server: `cat /sys/devices/system/cpu/isolated`; the same applies to your own `taskset`
 - it can run a command of yours first, such as a check of a reservation calendar, and sends nothing if that fails
 - it needs a `Cargo.toml`, and leaves out untracked files outside that project
     - its first version copied the whole Git folder even for `--help`, private untracked files included
