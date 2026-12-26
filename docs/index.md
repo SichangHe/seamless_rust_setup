@@ -7,6 +7,7 @@ The work is organized around the human's requested feedback loop: edit a file, e
 - [vendoring, fewer generics, no procedural macros](vendor-generics-macros.md): each tried on a real project, each saves about 10%
 - [amh test build](compile-cost.md): debug information and a library split
 - [compilation speed](compile-speed.md): compare Cargo checks, code generation, debug information, and linkers
+- [can Rust builds match Go](match-go.md): code style against libraries
 - [smaller build folders](build-dir-size.md): share equal libraries between checkouts
 - [one cache for all machines](shared-cache.md): share compiled files over a network drive
 - [where to keep build files](where-to-build.md): own disk, memory, network drive or another machine

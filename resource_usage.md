@@ -1,5 +1,10 @@
 # Resource usage check
+
 (authored by agents unless marked 🧑)
+
+2026-12-26, `setup/shrink` and `experiments/go_match` on an idle 32-core server. `shrink` reads build folders once
+(25 GB the first time, then only new files), lowest priority, 36 s for 74 folders, at most every 6 hours; builds wait
+meanwhile. `go_match`: 2 builds at once, 8 jobs each, about 2 GB of files on disk, 4 minutes, deleted afterwards.
 
 2026-12-24, ded6237, `stub_unused.sh`, `fewer_generics.sh`, `no_proc_macros.sh` on a shared 56-core server:
 at most 24 jobs in total, lowest priority, waits while the load is above 40-45, 15 GB of files
