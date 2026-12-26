@@ -30,7 +30,35 @@ Tested: 2 copies each of mdbook_ls and TeamTypeV among the 70 real folders, 0 un
 
 The first version was run on real folders before the second problem was known. It was undone within minutes; no agent built in between.
 
+## Matching library versions: 4%
+
+🧑 "We need to somehow try to synchronize the library versions we use."
+
+5 of our projects, built with today's versions and with all of them updated to the newest, then linked by `shrink`:
+
+| | Before linking | After |
+|---|---:|---:|
+| today | 4,952 MB | 4,297 MB |
+| all updated | 5,081 MB | 4,119 MB |
+
+- most repeats differ in features or settings, not version: `automerge` keeps 4 variants (123 MB beyond the largest), `syn` 8
+- one variant per library would take 1.4 GB of libraries instead of 2.5, but needs equal features everywhere
+
+## Settings, own folder per project
+
+| | amh | mdbook_ls | TeamTypeV |
+|---|---:|---:|---:|
+| Rust 1.100.1 | 603 MB, 25 s | 894 MB, 26 s | 1,629 MB, 45 s |
+| Rust 1.101.0 | 555 MB, 24 s | 816 MB, 24 s | 1,479 MB, 44 s |
+| 1.101.0 and `-Zembed-metadata=no` | 456 MB, 20 s | 662 MB, 23 s | 1,217 MB, 42 s |
+| 1.100.1, libraries at `opt-level = 1` | 559 MB, 37 s | 821 MB, 53 s | 1,405 MB, 123 s |
+| 1.100.1, libraries at `opt-level = "z"` | 555 MB, 31 s | 807 MB, 42 s | 1,377 MB, 100 s |
+
+- time: first build, no cache, 8 jobs, one run each
+- `-Zembed-metadata=no` is experimental. On stable Rust it needs `RUSTC_BOOTSTRAP=1`, which also makes some libraries turn on experimental code. Built only, no tests run
+- optimized libraries: small edits 9-20% faster in amh and TeamTypeV, no clear change in mdbook_ls; first builds up to 2.7 times slower
+- 2026-12-26; scripts: [settings.sh, versions.sh](../experiments/go_match)
+
 ## Not done
 
 - programs and macro libraries (`.so`): about 3 GB of equal copies, but written in place
-- Rust 1.101 instead of 1.100.1: mdbook_ls 833 instead of 925 MB, one build

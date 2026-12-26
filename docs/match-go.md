@@ -20,6 +20,14 @@ Yes, when the Rust is written plainly: a generated program of 200 modules builds
 - optimized Rust builds are far from Go, which always optimizes: plain 9 s first, 7-9 s per edit, 2.4 MB program; usual 46 s first, 26 s per edit
 - running `run 1000`: Go 0.33 s, plain Rust 0.75 s in development and 0.15 s optimized
 
+## Real projects do not match yet
+
+amh, 45,000 lines in one crate: 25 s first build, 2.1 s per edit, 603 MB.
+
+- it cannot be split as it is: 47 of its 61 modules (37,600 lines) all need each other, directly or not. Splitting off the rest saved [7% per edit](slow-and-large.md)
+- fewer copies of generic code saved [9% per edit](vendor-generics-macros.md)
+- so the style pays when a project starts with it: separate crates without circular use, plain loops, few libraries
+
 ## Limits
 
 - generated code: 200 similar modules, 24,000 lines plain, 16,000 usual, 31,000 Go. Many small types, no async and no generics of our own. Real code gains less: in amh, sending collecting and sorting through shared functions made edits 9% faster ([trial](vendor-generics-macros.md))
