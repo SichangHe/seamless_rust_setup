@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Make build dirs smaller: `shrink BUILD_DIR...`.
+
+1. Delete rustc's incremental data of crates not compiled for 24 hours. The next build of such a crate is a full one.
+2. Hardlink equal compiled files between the build dirs of different checkouts.
+
+Builds wait while this runs, so comparing stops after 20 seconds and goes on next time (`SHRINK_SECONDS`).
+
+Cargo names each compiled unit `<build dir>/[<target>/]<profile>/build/<package>/<hash>/`. Equal hashes mean the same source, settings and dependencies.
+- only `.rlib` and `.rmeta` files are linked: rustc replaces them, so a rebuild in one checkout leaves the others alone.
+  Cargo's own records, files of build scripts and, by some linkers (seen with wild), programs are written in place:
+  linking them would let one checkout change another's
+- linked files share one time, so every copy of a unit gets the times of its oldest copy. Cargo rebuilds a unit older than one it depends on:
+  units for which that would happen in any of their build dirs are left alone, judged by the dependencies in Cargo's fingerprint files
+- only units with equal contents are touched, apart from the build dir's own path in small files
+- a unit compiled again more than 10 minutes after its folder appeared is left alone: something it depends on may have changed since,
+  and an older time could hide that from Cargo
+- build dirs that a running Cargo has locked are left out, and the others stay locked meanwhile
+"""
+import fcntl, hashlib, json, os, shutil, subprocess, sys, time
+from collections import defaultdict
+from pathlib import Path
+
+contents = {}
+def content(p, st, root=None):
+    """Hash of the file, with the build dir's path replaced. Linked files are read once."""
+    key = (st.st_dev, st.st_ino)
+    if key not in contents:
+        data = p.read_bytes()
+        plain = hashlib.blake2b(data).digest()
+        own = root and st.st_size < 1 << 20 and str(root).encode() in data
+        if own: return hashlib.blake2b(data.replace(str(root).encode(), b"@")).digest()
+        contents[key] = plain
+    return contents[key]
+
+class Unit:
+    def __init__(self, root, path):
+        self.root, self.path = root, path
+        self.files = {str(p.relative_to(path)): (p, p.stat()) for p in path.rglob("*") if p.is_file() and not p.is_symlink()}
+        self.newest = max((s.st_mtime_ns for _, s in self.files.values()), default=0)
+        self.source = self  # the copy whose files and times this one gets
+        self.prints, self.deps = [], None
+        for name, (p, _) in self.files.items():
+            if name.startswith("fingerprint/") and name.endswith(".json"):
+                self.prints.append(int.from_bytes(bytes.fromhex(p.with_suffix("").read_text()), "little"))
+                self.deps = (self.deps or []) + [d[3] for d in json.loads(p.read_text())["deps"]]
+
+    def outputs(self):
+        """Times of what Cargo compares: the build script's output, or the compiled files."""
+        t = {n: s.st_mtime_ns for n, (_, s) in self.source.files.items()}
+        if "run/stdout" in t: return {"run": t["run/stdout"]}
+        return {n: m for n, m in t.items() if n.startswith("out/") and not n.endswith(".d") and "/." not in n and ".kache" not in n}
+
+    def signature(self):
+        # left out: times, compiler messages and Cargo's own records, which hold no compiled content
+        return tuple(sorted((n, content(p, s, self.root)) for n, (p, s) in self.files.items()
+                            if not n.startswith("fingerprint/") and n != "run/invoked.timestamp" and not n.endswith(".d") and ".kache-launch" not in n))
+
+def from_rustc(name, unit):
+    return name.startswith("out/") and "run/stdout" not in unit.files and name.endswith((".rlib", ".rmeta"))
+
+def in_order(unit, by_print):
+    """Whether Cargo would find no dependency newer than this unit."""
+    mine = unit.outputs()
+    if not mine or unit.deps is None: return False
+    library = any(n.endswith(".rmeta") for n in mine)
+    for d in unit.deps:
+        found = by_print[unit.root].get(d)
+        if not found: return False
+        for dep in found:
+            theirs = dep.outputs()
+            metadata = [m for n, m in theirs.items() if n.endswith(".rmeta")]
+            if not theirs or max(metadata if library and metadata else theirs.values()) > max(mine.values()): return False
+    return True
+
+def lock(root):
+    """Cargo's locks of this build dir, or None if a build holds one."""
+    held = []
+    for p in [*root.glob("*/.cargo-build-lock"), *root.glob("*/*/.cargo-build-lock")]:
+        f = open(p, "a"); held.append(f)
+        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            for g in held: g.close()
+            return None
+    return held
+
+def born(units):
+    """When each unit's folder appeared, in seconds; 0 if unknown. Python cannot read it itself."""
+    out = []
+    for i in range(0, len(units), 500):
+        out += subprocess.run(["stat", "-c", "%W", *(str(u.path) for u in units[i:i + 500])], capture_output=True, text=True, check=True).stdout.split()
+    return map(int, out)
+
+def drop_old_incremental(roots):
+    freed = 0
+    for d in [d for r in roots for d in [*r.glob("*/incremental/*/"), *r.glob("*/*/incremental/*/")]]:
+        inside = [p.lstat() for p in [d, *d.rglob("*")]]
+        if time.time() - max(i.st_mtime for i in inside) > 86400:
+            shutil.rmtree(d); freed += sum(i.st_blocks * 512 for i in inside if i.st_nlink == 1)
+    return freed
+
+def plan(roots, seconds):
+    """Set `source` of every unit that can share the files of an older copy. Changes no file."""
+    units = [Unit(r, u) for r in roots for u in [*r.glob("*/build/*/*/"), *r.glob("*/*/build/*/*/")]]
+    by_print, groups = defaultdict(lambda: defaultdict(list)), defaultdict(list)
+    for u in units:
+        for p in u.prints: by_print[u.root][p].append(u)
+    for u, b in zip(units, born(units)):
+        if b and u.newest / 1e9 - b < 600: groups[u.path.relative_to(u.root)].append(u)
+    deadline = time.monotonic() + seconds
+    # dependencies come before what uses them
+    for copies in sorted((g for g in groups.values() if len(g) > 1), key=lambda g: min(u.newest for u in g)):
+        if time.monotonic() > deadline: break
+        equal = defaultdict(list)
+        for u in copies: equal[u.signature()].append(u)
+        for same in equal.values():
+            oldest = min(same, key=lambda u: u.newest)
+            for u in same: u.source = oldest
+    changed = [u for u in units if u.source is not u]
+    while bad := [u for u in changed if not in_order(u, by_print)]:
+        for u in bad: u.source = u
+        changed = [u for u in changed if u.source is not u]
+    return units, changed, by_print
+
+def link(changed):
+    freed = 0
+    for u in changed:
+        for name, (p, a) in u.files.items():
+            if name not in u.source.files: continue
+            q, b = u.source.files[name]
+            if a.st_ino == b.st_ino: continue
+            if from_rustc(name, u) and a.st_size == b.st_size and (a.st_mode ^ b.st_mode) & 0o111 == 0 and content(p, a) == content(q, b):
+                tmp = p.with_name(p.name + ".shrink"); os.link(q, tmp); os.replace(tmp, p)
+                if a.st_nlink == 1: freed += a.st_blocks * 512
+            elif a.st_mtime_ns != b.st_mtime_ns: os.utime(p, ns=(a.st_atime_ns, b.st_mtime_ns))
+    return freed
+
+def main(roots):
+    locks = {r: lock(r) for r in roots}
+    free = [r for r in roots if locks[r] is not None]
+    old = drop_old_incremental(free)
+    units, changed, _ = plan(free, float(os.environ.get("SHRINK_SECONDS", 20)))
+    freed = link(changed)
+    print(f"shrink: deleted {old / 1e6:.0f} MB of old incremental data, freed {freed / 1e6:.0f} MB by linking {len(changed)} of {len(units)} units; {len(roots) - len(free)} build dirs in use")
+
+if __name__ == "__main__": main([Path(a).resolve() for a in sys.argv[1:]])

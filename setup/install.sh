@@ -49,7 +49,7 @@ install_wild() {
 }
 
 mkdir -p "$home"
-cp "$here/rustc-wrapper" "$here/gc" "$here/shared-cache" "$here/cache-daemon" "$home/"
+cp "$here/rustc-wrapper" "$here/gc" "$here/shrink" "$here/shared-cache" "$here/cache-daemon" "$home/"
 wild_cfg="$(install_wild)" || wild_cfg=""
 { [ -s "$cfg" ] && echo; echo "$begin"; sed "s|@home@|$home|" "$here/config.toml"; [ -z "$wild_cfg" ] || printf '%s\n' "$wild_cfg"; echo "$end"; } >> "$cfg"
 echo "installed into $cfg (needs Cargo >= 1.91 for build-dir; older Cargo ignores it with a warning)"

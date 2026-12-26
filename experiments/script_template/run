@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-export CARGO_BUILD_BUILD_DIR="${CARGO_BUILD_BUILD_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/cargo/shared-build}"
+# one build folder per copy of the script: Cargo confuses projects of the same name that share one
+export CARGO_BUILD_BUILD_DIR="${CARGO_BUILD_BUILD_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/cargo/script-build/$(printf %s "$script_dir" | cksum | tr -d ' ')}"
 exec cargo run --quiet --manifest-path "$script_dir/Cargo.toml" -- "$@"

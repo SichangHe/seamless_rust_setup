@@ -16,7 +16,7 @@ mkdir "$dest" && git archive HEAD experiments/script_template | tar -x --strip-c
 
 The example counts lines from standard input or named UTF-8 files. Replace `src/main.rs` with the task's logic and rename the package in `Cargo.toml`. Arguments after `run` go to the Rust program. Relative input paths resolve from the caller's directory. Errors return a nonzero exit status. The launcher rebuilds when needed, then runs the program; a warm build still has Cargo startup overhead.
 
-Prerequisites: Linux, a POSIX shell, and stable Rust/Cargo. The shared intermediate directory was tested with Cargo 1.97.1. The launcher defaults to `${XDG_CACHE_HOME:-$HOME/.cache}/cargo/shared-build`; set `CARGO_BUILD_BUILD_DIR` to choose another directory. Final executables stay in each project's `target/` unless your Cargo configuration overrides it. Existing compiler flags, wrappers, and Cargo configuration still apply.
+Prerequisites: Linux, a POSIX shell, and stable Rust/Cargo. The shared intermediate directory was tested with Cargo 1.97.1. The launcher defaults to a folder per script copy under `${XDG_CACHE_HOME:-$HOME/.cache}/cargo/script-build`; set `CARGO_BUILD_BUILD_DIR` to choose another directory. Final executables stay in each project's `target/` unless your Cargo configuration overrides it. Existing compiler flags, wrappers, and Cargo configuration still apply.
 
 Use Cargo directly for checks:
 
@@ -31,7 +31,9 @@ Implementation details are in the [template notes](script-template.md).
 
 ## Reduce artifacts across projects
 
-The launcher shares intermediates without editing your machine's configuration. For the same behavior in ordinary Cargo invocations, merge this into your existing Cargo home `config.toml` (normally `~/.cargo/config.toml`), replacing the example with an absolute directory owned by your user:
+**Warning, 2026-12-26: never use one shared build directory for two checkouts of the same project.** Cargo 1.100.1 gives both the same names, and checkout `two` then ran the program of checkout `one`, without any error. This also applies to two copies of the script template. `setup/install.sh` gives each checkout its own directory and [links equal libraries](build-dir-size.md) instead.
+
+To share intermediates between projects with different names, merge this into your existing Cargo home `config.toml` (normally `~/.cargo/config.toml`), replacing the example with an absolute directory owned by your user:
 
 ```toml
 [build]

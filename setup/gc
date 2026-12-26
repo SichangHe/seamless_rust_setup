@@ -48,6 +48,10 @@ for d in "$build"/*/*/; do
     fi
 done >>"$home/gc.log" 2>&1
 rm -f "$cutoff"
+# link equal libraries between build dirs, and drop old incremental data. Every 6 hours, since builds wait for it: 36 s for 74 build dirs
+if command -v python3 >/dev/null && [ -z "$(find "$home/shrink.last" -mmin -360 2>/dev/null)" ]; then
+    touch "$home/shrink.last"; python3 -I "$home/shrink" "$build"/*/*/ >>"$home/gc.log" 2>&1
+fi
 # keep the cache's local part under its limit; kache does not do so by itself
 [ ! -f "$home/cache/on" ] || { "$home/cache-daemon"; KACHE_CONFIG="$home/cache/config.toml" KACHE_HOST_CONFIG='' timeout 300 "$home/cache/bin/kache" gc >/dev/null 2>&1; }
 # once a day, clean the shared cache; the marker comes first, so a dead network drive is not retried every hour
