@@ -23,16 +23,30 @@ mod srv;
 use std::{collections::BTreeMap, path::PathBuf, process::ExitCode};
 
 const USAGE: &str =
-    "Write what procedural macros generate into the project, so builds never run them.
+    "Save the code that procedural macros generate in the project, so builds never run the macros.
 
-Mark a derive: #[cfg_attr(macro2code, derive(serde::Serialize), serde(rename_all = \"camelCase\"))]
-Mark an item with other macros: #[cfg(macro2code)] above it, at file or `mod` level.
-List the macro crates under [target.'cfg(macro2code)'.dependencies].
+How it works:
+  1. Mark: write normal code with macros, but behind `cfg(macro2code)`, which builds never turn on,
+     so the compiler skips the macros:
+       a derive:         #[cfg_attr(macro2code, derive(serde::Serialize))]
+       any other macro:  #[cfg(macro2code)] above the item, at file or `mod` level
+     In `Cargo.toml`, take the macro features and crates out of [dependencies] and list them under
+     [target.'cfg(macro2code)'.dependencies]. `adopt` marks existing code, but not `Cargo.toml`.
+  2. Generate: `cargo macro2code` runs the real macros and writes their code to `*.m2c` files beside
+     your source files. It never compiles your project.
+  3. Include: it also adds a line such as `include!(\"main.m2c\");` to your source file, which makes
+     the compiler read the generated code there.
+Commit the `*.m2c` files: then a fresh clone builds with plain `cargo build`, without this tool.
+
+After you change marked code or update dependencies, run `cargo macro2code` again. If you forget:
+  - `cargo build` fails if you edited an item that was already marked
+  - `cargo test` fails on anything out of date; it needs this tool installed
 
 Usage: cargo macro2code [COMMAND]
   (none)   generate
   --check  change nothing; fail if any generated file is missing, stale, edited or left over
-  adopt    mark ordinary source";
+  adopt    mark existing code
+  --help   show this page";
 
 /// A file as it was read and as it should be; `None` is no file.
 pub struct Change {
