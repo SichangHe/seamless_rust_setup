@@ -3,9 +3,11 @@
 //! 🧑 "the tool should also be written in Verus"
 //!
 //! Promises:
-//! - [`decide`]: your files keep every line of yours, in order; only files that carry this tool's
-//!   header are overwritten or deleted; a file counts as up to date exactly when it is
-//! - [`strip`]: removes this tool's `include!` lines and nothing else
+//! - [`decide`]: generating keeps every line of yours, in order, and the kind of line ends; only
+//!   files that carry this tool's header are overwritten or deleted; a file counts as up to date
+//!   exactly when it is
+//! - [`strip`]: removes pairs of a gate line and an `include!("*.m2c");` line and nothing else. Every
+//!   such pair counts as this tool's, even one in a string or comment
 //! - [`lay_out`]: every token a macro wrote is printed whole and in order, and a space separates two
 //!   tokens exactly when the macro did not join them
 //!
@@ -287,14 +289,23 @@ proof fn dos_and_back(s: Seq<u8>)
     }
 }
 
-fn has_dos_line(s: &[u8]) -> bool {
+pub open spec fn has_dos(s: Seq<u8>) -> bool {
+    exists|i: int| 1 <= i < s.len() && s[i - 1] == 13 && #[trigger] s[i] == 10
+}
+
+fn has_dos_line(s: &[u8]) -> (r: bool)
+    ensures
+        r == has_dos(s@),
+{
     let mut i = 1;
     while i < s.len()
         invariant
             1 <= i,
+            forall|j: int| 1 <= j < i && j < s@.len() ==> !(s@[j - 1] == 13 && #[trigger] s@[j] == 10),
         decreases s.len() - i,
     {
         if s[i - 1] == 13 && s[i] == 10 {
+            assert(s@[i as int] == 10);
             return true;
         }
         i += 1;
@@ -315,6 +326,7 @@ fn copy(s: &[u8]) -> (out: Vec<u8>)
 fn dos_of(s: Vec<u8>) -> (out: Vec<u8>)
     ensures
         unix(out@) == s@,
+        out@ == dos(s@),
 {
     proof {
         dos_and_back(s@);
@@ -505,6 +517,11 @@ pub fn decide(w: &Wording, kind: Kind, old: Option<&[u8]>, new: Option<&[u8]>) -
         action is Refuse <==> !same(old, new) && !safe(*w, kind, old, new),
         action is Delete ==> new is None && old is Some,
         action is Write ==> new is Some && unix(action->Write_0@) == unix(new->0@),
+        action is Write ==> action->Write_0@ == if old is Some && has_dos(old->0@) {
+            dos(unix(new->0@))
+        } else {
+            new->0@
+        },
 {
     match (old, new) {
         (None, None) => Action::Keep,

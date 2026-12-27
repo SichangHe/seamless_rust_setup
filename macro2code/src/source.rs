@@ -34,10 +34,15 @@ const INCLUDE_CFG: &str = "#[cfg(not(any(macro2code, verus_keep_ghost)))]";
 const UNCHANGED: &str = r#"
 const fn unchanged(file: &[u8], item: &[u8], was_at: usize) -> bool {
     let mut distance = 0;
-    while distance <= file.len() {
-        let below = was_at.saturating_sub(distance);
+    while distance < file.len() || distance <= was_at {
         let above = was_at + distance;
-        if starts(file, item, below) || starts(file, item, above) {
+        // The first byte first: calls are slow where the item is nowhere.
+        if (distance <= was_at
+            && was_at - distance < file.len()
+            && file[was_at - distance] == item[0]
+            && starts(file, item, was_at - distance))
+            || (above < file.len() && file[above] == item[0] && starts(file, item, above))
+        {
             return true;
         }
         distance += 1;
@@ -661,7 +666,7 @@ fn generate(
         ));
     }
     let body = format!(
-        "\n{impls}{QUIET}const _: () = {{{UNCHANGED}    \
+        "\n{impls}{QUIET}#[allow(long_running_const_eval)]\nconst _: () = {{{UNCHANGED}    \
          let file = include_str!(\"{source_name}\").as_bytes();\n{checks}}};\n"
     );
     text.push_str(&body);

@@ -61,7 +61,8 @@ cargo macro2code --check  # fails if generated code is missing, stale, edited or
 ## What is proven
 [`src/proven.rs`](src/proven.rs) is written in Verus; the tool generates `proven.m2c` from it, so building needs no Verus.
 Check it with `verus --crate-type=lib src/proven.rs` (0.2026.12.06). Proven:
-- your source keeps every line you wrote, in order; only this tool's `include!` lines come and go
+- generating keeps every line you wrote, in order; only pairs of this tool's `cfg` line and an
+  `include!("*.m2c");` line come and go (even if you wrote such a pair yourself, or in a string)
 - only files with this tool's header are overwritten or deleted
 - `--check` calls a file current exactly when it is, `\r\n` aside
 - every token a macro wrote is printed whole, in order, and separate from tokens it was not joined to

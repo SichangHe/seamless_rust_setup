@@ -234,3 +234,19 @@ fn a_lifetime_that_starts_a_line_stays_whole() {
     demo.generate();
     ok(&demo, "cargo", &["run"]);
 }
+
+#[test]
+fn an_edit_in_a_long_item_says_what_to_run() {
+    let body = "    println!(\"one of many lines in a long item\");\n".repeat(1000);
+    let demo = Demo::new(
+        "long",
+        &format!(
+            "#[cfg(macro2code)]\n#[tokio::main(flavor = \"current_thread\")]\nasync fn main() {{\n{body}    // end\n}}\n"
+        ),
+    );
+    demo.generate();
+    ok(&demo, "cargo", &["build"]);
+    demo.edit("src/main.rs", "// end", "// changed");
+    let (built, text) = demo.run("cargo", &["build"]);
+    assert!(!built && text.contains("run `cargo macro2code`"), "{text}");
+}

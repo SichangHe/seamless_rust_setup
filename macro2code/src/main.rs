@@ -49,7 +49,10 @@ Usage: cargo macro2code [COMMAND]
   (none)   generate
   --check  change nothing; fail if any generated file is missing, stale, edited or left over
   adopt    mark existing code
-  --help   show this page";
+  --help   show this page
+
+Resources: little CPU and disk, usually under a second. The first run with a set of macro crates
+compiles them into ~/.cache with all processors, for seconds, and keeps them there (269 MB after many projects).";
 
 /// A file as it was read and as it should be; `None` is no file.
 pub struct Change {
