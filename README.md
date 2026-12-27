@@ -35,6 +35,8 @@ Optional: build on another machine's disk and processors, for a full or slow loc
 
 From a checkout: `setup/install.sh`; undo: `setup/uninstall.sh [--purge]`.
 
+Separately, [`cargo macro2code`](macro2code/README.md) commits what procedural macros generate, so builds never run them.
+
 The experiments target Linux. Each study gives its own prerequisites and commands. Toolchains, dependency features, and linkers affect the results; a warm build does not imply that arbitrary changes compile instantly.
 
 ## Layout
