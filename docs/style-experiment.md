@@ -3,7 +3,7 @@
 
 🧑 "Your toy tests are, however, inconclusive. You need to design the those tests scientifically, and review related work."
 
-Status: design, reviewed once by an agent without context, nothing run. Based on [related work](related-work.md), where we found no study that isolates one way of writing in user code.
+Status: designed and reviewed once by an agent without context; the [rewriting tool](../experiments/style_cost/README.md) works on amh (925 of 1,069 chains rewritten, same test results); nothing timed. Based on [related work](related-work.md), where we found no study that isolates one way of writing in user code.
 
 ## Question
 
@@ -54,6 +54,7 @@ The first habit goes through the whole method before the next starts. If the met
 
 ## Limits
 
+- the tool leaves lazy chains, closures with `?` or `return`, and rarer endings such as `fold` or `max` as they are, so results do not cover them
 - results hold for Rust 1.101, our settings and similar programs
 - rewriting existing code is not the same as writing it in that style from the start
 - test programs and crate splits cannot be changed in random amounts; they are compared as a whole, over several programs
