@@ -8,6 +8,12 @@ Agents decide for themselves autonomously and only ask me to clarify the top-lev
 
 Use a combination of Opus low and Fable medium agents for all these and let these agents consult other context-free agents for decisions and avoid bothering me
 
+## Goals, Dec 27, 2026
+
+Obviously, you optimize for the Compilation time, ahead of the disk space usage, but you need to strive a balance.
+
+We need something that would provide a programming paradigm that would enable code reuse, which is basically also what macros are and Generics are trying to do, but we don't want to pay as much a compile time penalty as they have. We want to be. Light as possible at compile time, and we also need it to be extremely good in terms of user experience. And usability, simplicity, when using. Being natural to do the right thing, and make the right decision.
+
 ## 🤖 Facts
 
 - 🤖 the shame crate is https://github.com/SichangHe/shame.rs
