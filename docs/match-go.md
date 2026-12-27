@@ -20,6 +20,26 @@ Yes, when the Rust is written plainly: a generated program of 200 modules builds
 - optimized Rust builds are far from Go, which always optimizes: plain 9 s first, 7-9 s per edit, 2.4 MB program; usual 46 s first, 26 s per edit
 - running `run 1000`: Go 0.33 s, plain Rust 0.75 s in development and 0.15 s optimized
 
+## HTTP server with its libraries already compiled; dynamic linking
+
+🧑 "Do we still build slower with the deps already compiled with HTTP server? Dynamic linking?"
+
+Yes, a little. An edit takes 0.2 s longer than in the plain program: 0.06 s in the linker, the rest in the compiler. Dynamic linking takes back 0.1 s and does not shrink the build folder.
+
+| Libraries compiled | Own code from nothing | Edit | of which linking | Build folder | Program |
+|---|---:|---:|---:|---:|---:|
+| plain, no libraries | 4.1 s | 0.68 s | 0.14 s | 72 MB | 11.2 MB |
+| plain + axum, tokio, clap | 4.6 s | 0.88 s | 0.20 s | 237 MB | 17.9 MB |
+| same, linked dynamically | 4.6 s | 0.78 s | 0.13 s | 242 MB | 8.0 + 12.8 MB |
+| usual | 12.0 s | 1.86 s | 0.22 s | 425 MB | 48.2 MB |
+| same, linked dynamically | 11.7 s | 1.83 s | 0.15 s | 430 MB | 38.2 + 12.8 MB |
+| amh | 12.5 s | 2.02 s | 0.29 s | 608 MB | 48.7 MB |
+| same, linked dynamically | 11.9 s | 1.89 s | 0.13 s | 626 MB | 26.0 + 39.1 MB |
+
+- dynamic: all direct dependencies in one shared library, as Bevy does it, with `-Cprefer-dynamic`; the program then also needs Rust's shared standard library
+- medians of 3 and 5 on 2026-12-27, same server and settings as above; edits add a function. All variants print the same text, also over HTTP
+- scripts: [dynamic.py, dynamic.sh](../experiments/go_match)
+
 ## Real projects do not match yet
 
 amh, 45,000 lines in one crate: 25 s first build, 2.1 s per edit, 603 MB.
