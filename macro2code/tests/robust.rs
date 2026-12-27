@@ -202,3 +202,14 @@ fn features_the_project_turns_on_reach_the_macros() {
     demo.generate();
     ok(&demo, "cargo", &["test"]);
 }
+
+#[test]
+fn a_users_file_in_place_of_the_check_is_kept() {
+    let demo = Demo::new("own-check", MAIN);
+    let own = "#[test]\nfn mine() {}\n";
+    fs::create_dir_all(demo.dir.join("tests")).expect("create");
+    fs::write(demo.dir.join("tests/macro2code_check.rs"), own).expect("write");
+    let (ok, text) = demo.tool(&[]);
+    assert!(!ok && text.contains("not written by this tool"), "{text}");
+    assert_eq!(demo.read("tests/macro2code_check.rs"), own);
+}

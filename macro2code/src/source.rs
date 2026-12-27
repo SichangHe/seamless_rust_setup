@@ -687,7 +687,11 @@ fn generated_code_is_current() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .status()
         .expect("run cargo");
-    assert!(status.success(), "run `cargo macro2code`");
+    assert!(
+        status.success(),
+        "run `cargo macro2code`; to install it: \
+         cargo install --locked --git https://github.com/SichangHe/seamless_rust_setup cargo-macro2code"
+    );
 }
 "#;
 
@@ -757,6 +761,12 @@ pub fn plan(
         );
     }
     if macros.is_some() {
+        if fs::read_to_string(&check).is_ok_and(|text| !text.starts_with(HEADER)) {
+            return Err(format!(
+                "{}: not written by this tool; rename it, its place is needed",
+                check.display()
+            ));
+        }
         put(changes, check, Some(format!("{HEADER}\n{CHECK}")));
     }
     Ok(())

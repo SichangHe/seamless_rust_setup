@@ -32,17 +32,18 @@ unexpected_cfgs = { level = "warn", check-cfg = ["cfg(macro2code)", "cfg(verus_k
 ```
 ## Use
 ```sh
-cargo install --git https://github.com/SichangHe/seamless_rust_setup cargo-macro2code
+# In CI add `--rev COMMIT`, the one you use yourself: another version may write other code.
+cargo install --locked --git https://github.com/SichangHe/seamless_rust_setup cargo-macro2code
 cargo macro2code adopt    # marks ordinary source; then edit `Cargo.toml` as above
 cargo macro2code          # writes `*.m2c` beside sources and `tests/macro2code_check.rs`
 git add -A && git commit  # commit them: `cargo fix` refuses uncommitted changes
-cargo fix --all-targets && cargo macro2code   # drops imports only the macros used
+cargo fix --all-targets && cargo macro2code   # drops imports only the macros used; commit again
 cargo macro2code --check  # fails if generated code is missing, stale, edited or left over
 ```
 - Marked items, even `main`, do not exist until the first generation.
 - After editing marked code or updating dependencies, run `cargo macro2code`. After an update, an
   error such as `cannot find __private24 in thiserror` means just that.
-- `cargo test` fails on anything stale (install the tool in CI too). `cargo build` catches only
+- `cargo test` fails on anything stale (CI and contributors need the tool too). `cargo build` catches only
   edits inside an already marked item. `cargo test --lib`, a name filter or `autotests = false`
   skips that test, and it does not exist before the first generation.
 - A panic or error at line 12 of `x.m2c`, in code under `cfg(macro2code)`, is line 12 of `x.rs`.
