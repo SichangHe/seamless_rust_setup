@@ -44,6 +44,10 @@ if [ -n "$stamp" ]; then
     mkdir -p "$home/used"
     # Cargo compiles the packages it was asked for from the workspace folder, others possibly from elsewhere
     if [ -n "${CARGO_PRIMARY_PACKAGE:-}" ]; then echo "$PWD" >"$stamp"; else touch "$stamp"; fi 2>/dev/null
-    setsid nice -n 19 ionice -c 3 "$home/gc" </dev/null >/dev/null 2>&1 &
+    # without the caller's other open files: a lock on one (`flock lock cargo check`) would last as long as the cleanup
+    (
+        for fd in /dev/fd/*; do fd="${fd##*/}"; [ "$fd" -le 2 ] || eval "exec $fd>&-"; done
+        exec setsid nice -n 19 ionice -c 3 "$home/gc"
+    ) </dev/null >/dev/null 2>&1 &
 fi
 exit $st
