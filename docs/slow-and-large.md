@@ -176,7 +176,7 @@ First builds yes, edits no. We tried two cuts on a private copy.
     - catch: every `ureq` agent must then also be set to `TlsProvider::NativeTls`, or its first HTTPS call panics; amh has 6 such places
     - with that set, a test program fetched a normal site and refused an expired and a self-signed certificate
 - `imap` pulls in the whole `regex` engine for one line that removes a leading `+ `; a copy with that line rewritten drops 6 crates
-- not applied to amh: 3 s per first build is small next to the risk of changing how it sends all messages and mail
+- proposed to the owner of amh on 2026-12-27; the risk is a mistake in how it sends all messages and mail
 - for new projects: choose one TLS library at the start, and look at what a dependency pulls in (`cargo tree`)
 - 2 first builds and 3 edits per row, 8 jobs, idle 32-core server, 2026-12-23; the changed amh was only built, not run; script: [fewer_deps.sh](../experiments/compile_cost/fewer_deps.sh)
 
