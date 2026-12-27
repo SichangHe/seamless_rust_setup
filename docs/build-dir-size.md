@@ -55,6 +55,7 @@ The first version was run on real folders before the second problem was known. I
 | 1.100.1, libraries at `opt-level = "z"` | 555 MB, 31 s | 807 MB, 42 s | 1,377 MB, 100 s |
 
 - time: first build, no cache, 8 jobs, one run each
+- 1.101.0: the tests of 8 of our projects pass (2026-12-27)
 - `-Zembed-metadata=no` is experimental. On stable Rust it needs `RUSTC_BOOTSTRAP=1`, which also makes some libraries turn on experimental code. Built only, no tests run
 - optimized libraries: small edits 9-20% faster in amh and TeamTypeV, no clear change in mdbook_ls; first builds up to 2.7 times slower
 - 2026-12-26; scripts: [settings.sh, versions.sh](../experiments/go_match)
