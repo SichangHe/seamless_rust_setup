@@ -172,7 +172,7 @@
 - not read in full: long pages were searched by keyword
 
 ## Code generation without macros (searched 2026-12-27)
-No maintained Rust tool found that reads annotated source and writes files beside it, as Dart's `build_runner` does.
+No maintained Rust tool found that reads annotated source and writes files beside it, as Dart's `build_runner` does. Wider search: [code-generation-related-work.md](code-generation-related-work.md).
 - [sourcegen](https://github.com/commure/sourcegen): expands marked items in place with your own generators; last release 2020-01
 - [Self Modifying Code](https://matklad.github.io/2022/03/26/self-modifying-code.html): a test writes the generated code into the source file
 - [facet](https://fasterthanli.me/articles/introducing-facet-reflection-for-rust): reflection by derive macro; at launch "bigger binaries and more build times, at least for now"

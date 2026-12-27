@@ -46,6 +46,12 @@ design choices from other languages
 
 Rust custom generators
 
+- [Luca Palmieri's cargo-px](https://github.com/LukeMathWalker/officina/tree/main/cargo-px) · 0.1.22 released 2026-11-10
+    - "A `cargo` subcommand for code generation, without the limitations of build scripts."
+    - "If any of your crates needs to be generated, it will invoke the respective code generators before forwarding the command and its arguments to cargo."
+    - `cargo px verify-freshness` checks committed output
+    - a generator is a program in the workspace, and its output is a whole crate; it gets paths, not a description of the code
+    - closest to `go generate` that is maintained; [announcement](https://lpalmieri.com/posts/cargo-px)
 - [Commure’s Sourcegen](https://github.com/commure/sourcegen#readme) · last commit 2020-01-11
     - “Sourcegen is a toolkit for in-place source code generation in Rust.”
     - example marker `#[sourcegen::sourcegen(generator = "json-schema", schema = "widget.json")]`
