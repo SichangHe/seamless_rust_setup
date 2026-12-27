@@ -3,7 +3,7 @@
 
 🧑 "Your toy tests are, however, inconclusive. You need to design the those tests scientifically, and review related work."
 
-Status: designed and reviewed once by an agent without context; the [rewriting tool](../experiments/style_cost/README.md) works on amh (925 of 1,069 chains rewritten, same test results); nothing timed. Based on [related work](related-work.md), where we found no study that isolates one way of writing in user code.
+Status: designed and reviewed once by an agent without context; the [rewriting tool](../experiments/style_cost/README.md) works on amh (925 of 1,069 chains rewritten, same test results). Pilot done on 2026-12-27, main run next. Based on [related work](related-work.md), where we found no study that isolates one way of writing in user code.
 
 ## Question
 
@@ -39,6 +39,25 @@ Commands: `cargo build` and `cargo test --no-run`, development profile, our sett
 - report the change for each program with a 95% confidence interval that covers all 3 kinds of variation, and the change per 100 places
 - "helps" means the interval of rewritten against placebo copies excludes 0. An interval that includes both 0 and 1% is reported as unknown, not as no effect
 - all results are reported, also those against our expectations
+
+## Pilot: amh, 925 chains rewritten into loops
+
+Preliminary: 1 fully rewritten copy, 6 placebos, 5 picks of about 100 places, 3 rounds, reserved server, Rust 1.101. Change against the placebos, which build tests too where noted:
+
+| Measure | Change |
+|---|---:|
+| build folder, `build` and `test` together | -7.4% |
+| of which caches for the next edit | -13.8% |
+| of which programs | -8.4% |
+| of which libraries | 0% |
+| first build of amh's own crate, processor time | -8.6% |
+| edit, elapsed | -5.0 ± 2.0% |
+| edit of the test build, elapsed | -1.8 ± 5.4%, unknown |
+
+- far less than the generated program suggested (folder 3.3 times larger with chains)
+- picks of 100 places shrank the folder by 0.6 to 0.8%, about in proportion
+- folder size hardly varies, so 2 copies resolve 1%. Edits vary by luck in how the compiler divides the crate: moving 40 functions into child modules changed them by up to 5%, so they need many copies
+- therefore the main run pairs copies: each random division is built with chains and with loops
 
 ## Habits, in this order
 

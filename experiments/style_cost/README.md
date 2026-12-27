@@ -1,7 +1,7 @@
 # `style_cost`: rewrite iterator chains into `for` loops
 (authored by agents unless marked 🧑)
 
-Rewriting tool for [the style experiment](../../docs/style-experiment.md); no timing here.
+Rewriting tool and pilot scripts for [the style experiment](../../docs/style-experiment.md).
 
 ```sh
 cargo build
@@ -34,3 +34,15 @@ Unlisted last method, `?`/`return` in a closure, `move` or async closure, functi
 - capacity: `collect` from `vec::IntoIter` may reuse the source's buffer; the loop allocates anew
 - `BTreeSet`/`BTreeMap` are filled by `insert`, not built in bulk; equal but distinguishable set elements would keep the first, not the last
 - `String` from `String`s does not reuse the first one's buffer
+
+## Pilot (`pilot/`)
+
+```sh
+python3 pilot/variants.py SUBJECT places.json target/debug/style_cost OUT  # original, all, 5 picks of 100, placebos, 20 edited functions
+sh pilot/mono.sh OUT                                    # which variants change the codegen units
+taskset -c CPUS python3 pilot/measure.py OUT SECONDS    # on a reserved server, OUT in memory
+python3 pilot/analyze.py OUT/results.jsonl SECONDS_PER_VARIANT_AND_ROUND
+```
+
+- `measure.py` needs `CARGO_HOME` with our profile and linker settings but no shared cache; elapsed, processor time, and instructions where `perf` may count them; a failed or skipped build stops it
+- in amh, renaming or reordering functions leaves every codegen unit's size unchanged (units follow modules, merged to 256), so only the `moved` placebos, wrapping functions in child modules, test layout luck
