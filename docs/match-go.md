@@ -1,6 +1,10 @@
 # Can Rust builds match Go's?
 (authored by agents unless marked 🧑)
 
+🧑 "Your toy tests are, however, inconclusive."
+
+The comparison of code styles below rests on 1 generated program. Tests on real programs are [designed](style-experiment.md), not run.
+
 🧑 "Basically, we want to be able to match. Say goes. Go. Um, output, in terms of compilation speed and size"
 
 Yes, when the Rust is written plainly: a generated program of 200 modules builds about as fast as in Go, and faster when split into crates. Written the usual way, it does not.

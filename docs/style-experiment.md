@@ -1,0 +1,60 @@
+# Which ways of writing Rust make builds slow and large? Test design
+(authored by agents unless marked 🧑)
+
+🧑 "Your toy tests are, however, inconclusive. You need to design the those tests scientifically, and review related work."
+
+Status: design, reviewed once by an agent without context, nothing run. Based on [related work](related-work.md), where we found no study that isolates one way of writing in user code.
+
+## Question
+
+In real code, how much does one habit change build time and folder size, everything else equal? Small gains count (🧑 "Saying making a build nine percent is not worth it. It's insane."), so the tests aim to resolve 1%.
+
+## What was wrong before
+
+[The earlier test](match-go.md) used 1 generated program of near-identical modules, changed several habits at once, and built each variant once or twice.
+
+## Method
+
+1. **Real programs.** Rewrite one habit in copies of real programs. Each habit starts with 2: one of ours and one public program from the compiler team's benchmark set, chosen because they have many places with that habit. More programs follow only if these 2 disagree or time is left.
+2. **One factor.** A tool that knows the types rewrites only listed shapes, each by one fixed template, such as `iter().map().collect()` into a loop pushing to a `Vec` of the same capacity. Every place can be switched on its own. A random sample is checked by hand for changed behavior, the tests must pass, and places left as they were are counted and reported.
+3. **Different amounts.** Rewrite random 25%, 50% and 100% of the places, with several random picks each for 25% and 50%. If the habit is the cause, the effect grows with the amount. This cannot separate the habit from what always comes with it, such as more lines, so the result is about the whole template.
+4. **Placebo.** The compiler divides a crate into pieces, and any edit can shift that division and the build time by luck. So several copies get changes without meaning that shift it too: renamed functions, reordered functions. Their spread is the noise a real effect must exceed. The pilot checks that they do shift it.
+5. **Same conditions.** Every variant is built at the same path with the same version stamp, from the same saved build folder before each edit, in random order, in rounds. Libraries are already compiled, there is no shared cache, files are in memory, and processors are fixed on a server reserved for us.
+
+## What is measured
+
+Commands: `cargo build` and `cargo test --no-run`, development profile, our settings. Places in test code count only for the second.
+
+- the first build of the program's own crate
+- rebuilds after the same small edit in each of 20 randomly chosen functions, some with the habit and some without
+- secondary: rebuilds after real changes from the project's history, where they still apply. In amh, 37 of the last 100 changes remove lines with chains, so this sample is biased and does not decide
+- the build folder, split into programs, libraries and caches for the next edit
+- instructions executed, which vary least, and elapsed time, which is what we care about. The server we checked blocks instruction counting for normal users; if a reservation does not lift that, processor time takes its place
+- to explain a result, not to prove it: lines and copies of generated code per function (`cargo llvm-lines`)
+- the program's running speed on one real task, since a rewrite may slow it
+
+## Deciding
+
+- a pilot on amh with about 100 places measures 3 kinds of variation: between rounds, between random picks and between placebos. It sets how many of each the main run needs to detect 1%. If that does not fit the time limit, the smallest effect we can detect is stated before the main run. Pilot builds are not reused as results
+- report the change for each program with a 95% confidence interval that covers all 3 kinds of variation, and the change per 100 places
+- "helps" means the interval of rewritten against placebo copies excludes 0. An interval that includes both 0 and 1% is reported as unknown, not as no effect
+- all results are reported, also those against our expectations
+
+## Habits, in this order
+
+| Habit | Compared with | Expectation |
+|---|---|---|
+| iterator chains | `for` loops that do the same | loops are cheaper; unproven, since a `for` loop also uses an iterator |
+| closures passed to generic functions | one non-generic function with `&mut dyn FnMut` | cheaper, about 9% per edit in amh |
+| several integration test programs | one | much smaller folder; Cargo's own went from 5.8 to 1.1 GB |
+| `serde` derives | a lighter library, or written by hand | cheaper with many types |
+| one large crate | several | faster for some changes only; one report found no gain for real changes |
+
+The first habit goes through the whole method before the next starts. If the method fails there, it is fixed first.
+
+## Limits
+
+- results hold for Rust 1.101, our settings and similar programs
+- rewriting existing code is not the same as writing it in that style from the start
+- test programs and crate splits cannot be changed in random amounts; they are compared as a whole, over several programs
+- budget: 1 reserved server, at most 24 hours per habit. For amh, 24 variants take about 21 minutes per round (estimate), so 2 programs leave roughly 30 rounds each

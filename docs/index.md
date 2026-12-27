@@ -8,6 +8,8 @@ The work is organized around the human's requested feedback loop: edit a file, e
 - [amh test build](compile-cost.md): debug information and a library split
 - [compilation speed](compile-speed.md): compare Cargo checks, code generation, debug information, and linkers
 - [can Rust builds match Go](match-go.md): code style against libraries
+- [which ways of writing cost most](style-experiment.md): design of tests on real programs
+- [related work](related-work.md): what others measured, and how to measure
 - [smaller build folders](build-dir-size.md): share equal libraries between checkouts
 - [one cache for all machines](shared-cache.md): share compiled files over a network drive
 - [where to keep build files](where-to-build.md): own disk, memory, network drive or another machine
