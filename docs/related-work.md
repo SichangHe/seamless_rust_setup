@@ -170,3 +170,11 @@
 - failed: PDFs and several GitHub raw files on 1st try, all then fetched; 1 guessed URL 404'd, not cited
 - not searched: Zulip, Reddit, HN threads, theses in non-English, C++ template build-time literature, Rust project's full survey raw data
 - not read in full: long pages were searched by keyword
+
+## Code generation without macros (searched 2026-12-27)
+No maintained Rust tool found that reads annotated source and writes files beside it, as Dart's `build_runner` does.
+- [sourcegen](https://github.com/commure/sourcegen): expands marked items in place with your own generators; last release 2020-01
+- [Self Modifying Code](https://matklad.github.io/2022/03/26/self-modifying-code.html): a test writes the generated code into the source file
+- [facet](https://fasterthanli.me/articles/introducing-facet-reflection-for-rust): reflection by derive macro; at launch "bigger binaries and more build times, at least for now"
+- [miniserde](https://github.com/dtolnay/miniserde): JSON through trait objects, "No monomorphization"; 0.1.47, 2026-12
+- [nanoserde](https://github.com/not-fl3/nanoserde): JSON, binary, RON, TOML without `syn`; 0.2.1, 2025-03
