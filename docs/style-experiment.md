@@ -71,6 +71,20 @@ Preliminary: 1 fully rewritten copy, 6 placebos, 5 picks of about 100 places, 3 
 
 The first habit goes through the whole method before the next starts. If the method fails there, it is fixed first.
 
+## Result of the main run: iterator chains against loops
+
+2026-12-27, 1 reserved server, all planned pairs done (30 of amh, 14 of Cargo; [plan and deviations](../experiments/style_cost/main/plan.md)). Change when all chains the tool can rewrite become loops, with 95% interval:
+
+| | amh, 925 places | Cargo, 581 places |
+|---|---:|---:|
+| build folder | -7.4% (-7.42 to -7.41) | -3.8% (-3.83 to -3.82) |
+| small edit, build | -3.9% (-4.3 to -3.6) | -2.0% (-3.1 to -0.9) |
+| small edit, test build | -1.3% (-2.2 to -0.3) | -1.5% (-2.7 to -0.3) |
+| first build of its own crate | -8.0% (-10.4 to -5.4) | unknown (-4.8 to +1.0) |
+
+- running speed of release builds: no clear change (amh -1.6 to +3.6%, Cargo -1.2 to +0.4%, 1 build a side)
+- so loops help in both programs, but by a few percent; the 3.3 times larger folder of the generated program does not carry over to real code
+
 ## Limits
 
 - the tool leaves lazy chains, closures with `?` or `return`, and rarer endings such as `fold` or `max` as they are, so results do not cover them

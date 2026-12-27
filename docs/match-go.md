@@ -3,7 +3,7 @@
 
 🧑 "Your toy tests are, however, inconclusive."
 
-The comparison of code styles below rests on 1 generated program. Tests on real programs are [designed](style-experiment.md), not run.
+The comparison of code styles below rests on 1 generated program. In 2 real programs, loops instead of iterator chains made the build folder only 4 to 7% smaller ([results](style-experiment.md)).
 
 🧑 "Basically, we want to be able to match. Say goes. Go. Um, output, in terms of compilation speed and size"
 
