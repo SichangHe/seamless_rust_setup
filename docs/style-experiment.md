@@ -84,6 +84,7 @@ The first habit goes through the whole method before the next starts. If the met
 
 - running speed of release builds: no clear change (amh -1.6 to +3.6%, Cargo -1.2 to +0.4%, 1 build a side)
 - so loops help in both programs, but by a few percent; the 3.3 times larger folder of the generated program does not carry over to real code
+- newer amh (8015011) collects and sorts through shared helpers, which leaves 496 places. Its maintainer measured there (12 pairs per file): small edits +0.7% ± 2.6, -3.1% ± 2.9 and +1.8% ± 2.0 in 3 files, build folder 53 against 54 MB, for 4,257 added lines, and declined the rewrite. First build and running speed were not measured. So shared helpers seem to take most of the gain with less code
 
 ## Limits
 
