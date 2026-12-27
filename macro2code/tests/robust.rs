@@ -213,3 +213,24 @@ fn a_users_file_in_place_of_the_check_is_kept() {
     assert!(!ok && text.contains("not written by this tool"), "{text}");
     assert_eq!(demo.read("tests/macro2code_check.rs"), own);
 }
+
+#[test]
+fn a_users_file_in_place_of_generated_code_is_kept() {
+    let demo = Demo::new("own-m2c", MAIN);
+    let own = "// mine\n";
+    fs::write(demo.dir.join("src/main.m2c"), own).expect("write");
+    let (ok, text) = demo.tool(&[]);
+    assert!(!ok && text.contains("nothing was written"), "{text}");
+    assert_eq!(demo.read("src/main.m2c"), own);
+    assert_eq!(demo.read("src/main.rs"), MAIN);
+}
+
+#[test]
+fn a_lifetime_that_starts_a_line_stays_whole() {
+    let main = "#[cfg(macro2code)]\n#[tokio::main(flavor = \"current_thread\")]\nasync fn main() {\n    \
+                fn same<\n        'a,\n    >(\n        x: &\n        'a str,\n    ) -> &'a str {\n        \
+                x\n    }\n    println!(\"{}\", same(\"whole\"));\n}\n";
+    let demo = Demo::new("lifetime", main);
+    demo.generate();
+    ok(&demo, "cargo", &["run"]);
+}

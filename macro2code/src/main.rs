@@ -9,6 +9,7 @@
 //! - [`srv`]: run a single procedural macro in the toolchain's proc-macro server
 //! - [`print`]: keep each token on its source line
 //! - [`adopt`]: mark ordinary source
+//! - [`proven`]: what may be written, and how tokens are laid out, proven by Verus
 //!
 //! A macro sees only the item it is put on, so nothing of the project is compiled to generate:
 //! stale or broken code cannot block it, and `println!` and the like stay as the macro wrote them.
@@ -17,9 +18,11 @@ mod adopt;
 mod expand;
 mod print;
 mod project;
+mod proven;
 mod source;
 mod srv;
 
+use proven::{Action, Kind, decide};
 use std::{collections::BTreeMap, path::PathBuf, process::ExitCode};
 
 const USAGE: &str =
@@ -50,15 +53,21 @@ Usage: cargo macro2code [COMMAND]
 
 /// A file as it was read and as it should be; `None` is no file.
 pub struct Change {
+    pub kind: Kind,
     pub old: Option<String>,
     pub new: Option<String>,
 }
 
 impl Change {
     /// Line endings aside, so that a checkout which converts them is up to date.
-    pub fn differs(&self) -> bool {
-        let unix = |text: &Option<String>| text.as_ref().map(|t| t.replace("\r\n", "\n"));
-        unix(&self.old) != unix(&self.new)
+    pub fn action(&self) -> Action {
+        let (old, new) = (self.old.as_deref(), self.new.as_deref());
+        decide(
+            &source::WORDING,
+            self.kind,
+            old.map(str::as_bytes),
+            new.map(str::as_bytes),
+        )
     }
 }
 
@@ -102,7 +111,7 @@ fn generate(check: bool) -> Result<(), String> {
     }
     let stale: Vec<String> = changes
         .iter()
-        .filter(|(_, change)| change.differs())
+        .filter(|(_, change)| !matches!(change.action(), Action::Keep))
         .map(|(path, change)| {
             let why = match (&change.old, &change.new) {
                 (_, None) => "left over",

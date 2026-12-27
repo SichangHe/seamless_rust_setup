@@ -3,7 +3,7 @@ use crate::source::{
     BUILTIN_ATTRS, CFG, STD_DERIVES, derive_paths, each_inner_attrs, is_gate, marked, rust_files,
     type_attrs,
 };
-use crate::{Change, Changes, project};
+use crate::{Change, Changes, project, proven::Kind};
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use std::{collections::BTreeMap, fs, path::Path};
@@ -298,6 +298,7 @@ pub fn adopt() -> Result<(), String> {
             let mut new = text.clone();
             splice(&mut new, adopt.edits);
             let change = Change {
+                kind: Kind::Adopted,
                 old: Some(read),
                 new: Some(new),
             };

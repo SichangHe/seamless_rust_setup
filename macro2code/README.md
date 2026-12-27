@@ -58,3 +58,13 @@ cargo macro2code --check  # fails if generated code is missing, stale, edited or
   outside the package folder are not seen (symlinks in it are followed)
 - generated names can clash with yours, which real macros avoid; `package.include` needs `*.m2c`;
   rust-analyzer's internal server protocol must be version 6
+## What is proven
+[`src/proven.rs`](src/proven.rs) is written in Verus; the tool generates `proven.m2c` from it, so building needs no Verus.
+Check it with `verus --crate-type=lib src/proven.rs` (0.2026.12.06). Proven:
+- your source keeps every line you wrote, in order; only this tool's `include!` lines come and go
+- only files with this tool's header are overwritten or deleted
+- `--check` calls a file current exactly when it is, `\r\n` aside
+- every token a macro wrote is printed whole, in order, and separate from tokens it was not joined to
+
+Not proven: file access, `adopt`, parsing, which items are marked, running macros, `prettyplease` (prints
+derived code), and the check in generated files that their source is unchanged.

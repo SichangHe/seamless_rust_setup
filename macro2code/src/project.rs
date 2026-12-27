@@ -1,5 +1,5 @@
 //! The project as `cargo metadata` sees it, and writing into it.
-use crate::{Change, Changes};
+use crate::{Change, Changes, proven::Action};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -190,10 +190,24 @@ pub fn write(changes: &Changes) -> Result<(), String> {
     for (path, change) in changes {
         unchanged(path, change)?;
     }
-    for (path, change) in changes.iter().filter(|(_, change)| change.differs()) {
-        match &change.new {
-            Some(new) => replace(path, change, new)?,
-            None => {
+    let mut actions = Vec::new();
+    for (path, change) in changes {
+        match change.action() {
+            Action::Keep => {}
+            Action::Refuse => {
+                return Err(format!(
+                    "{}: nothing was written, because this would lose text that this tool did not \
+                     write; rename the file if its name ends in `.m2c`, else report a bug",
+                    path.display()
+                ));
+            }
+            action => actions.push((path, change, action)),
+        }
+    }
+    for (path, change, action) in actions {
+        match action {
+            Action::Write(new) => replace(path, change, &new)?,
+            _ => {
                 unchanged(path, change)?;
                 fs::remove_file(path).map_err(|e| format!("{}: {e}", path.display()))?;
             }
@@ -215,14 +229,8 @@ fn unchanged(path: &Path, change: &Change) -> Result<(), String> {
 }
 
 /// Write beside, then rename over: a killed run leaves the old file or the new one.
-fn replace(path: &Path, change: &Change, new: &str) -> Result<(), String> {
+fn replace(path: &Path, change: &Change, new: &[u8]) -> Result<(), String> {
     let io = |e: std::io::Error| format!("{}: {e}", path.display());
-    let crlf = change.old.as_ref().is_some_and(|old| old.contains("\r\n"));
-    let new = if crlf {
-        new.replace("\r\n", "\n").replace('\n', "\r\n")
-    } else {
-        new.to_owned()
-    };
     // Through a symlink, to the file it names.
     let real = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
     if let Some(folder) = real.parent() {

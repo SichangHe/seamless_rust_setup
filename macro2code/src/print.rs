@@ -1,16 +1,8 @@
 //! Tokens to source text in which a token that came from line `n` of the source is on line `n`,
 //! so that panics and compiler errors name the line to edit.
+use crate::proven::{Word, lay_out};
 use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 use std::collections::HashMap;
-
-struct Word {
-    text: String,
-    line: usize,
-    /// No space may follow.
-    joint: bool,
-    /// A name or literal, which a compiler error or panic can be about.
-    name: bool,
-}
 
 fn flatten(stream: TokenStream, words: &mut Vec<Word>) {
     for token in stream {
@@ -25,30 +17,30 @@ fn flatten(stream: TokenStream, words: &mut Vec<Word>) {
                 };
                 let close_line = group.span_close().start().line;
                 words.push(Word {
-                    text: open.to_owned(),
+                    text: open.into(),
                     line,
                     joint: false,
-                    name: false,
+                    placed: false,
                 });
                 flatten(group.stream(), words);
                 words.push(Word {
-                    text: close.to_owned(),
+                    text: close.into(),
                     line: close_line,
                     joint: false,
-                    name: false,
+                    placed: false,
                 });
             }
             TokenTree::Punct(punct) => words.push(Word {
-                text: punct.as_char().to_string(),
+                text: punct.as_char().to_string().into_bytes(),
                 line,
                 joint: punct.spacing() == Spacing::Joint,
-                name: false,
+                placed: false,
             }),
             token => words.push(Word {
-                text: token.to_string(),
+                text: token.to_string().into_bytes(),
                 line,
                 joint: false,
-                name: true,
+                placed: true,
             }),
         }
     }
@@ -58,15 +50,15 @@ fn flatten(stream: TokenStream, words: &mut Vec<Word>) {
 /// run whose lines never go back. Macros reuse the spans of the last tokens on code they put first,
 /// which must not push the human's code off its lines.
 fn in_order(words: &[Word], written: &[Word]) -> Vec<bool> {
-    let mut left: HashMap<(usize, &str), usize> = HashMap::new();
-    for word in written.iter().filter(|w| w.name) {
+    let mut left: HashMap<(usize, &[u8]), usize> = HashMap::new();
+    for word in written.iter().filter(|w| w.placed) {
         *left.entry((word.line, &word.text)).or_default() += 1;
     }
     let mut tails: Vec<usize> = Vec::new();
     let mut previous = vec![None; words.len()];
     for (at, word) in words.iter().enumerate() {
-        match left.get_mut(&(word.line, word.text.as_str())) {
-            Some(count) if word.name && *count > 0 => *count -= 1,
+        match left.get_mut(&(word.line, word.text.as_slice())) {
+            Some(count) if word.placed && *count > 0 => *count -= 1,
             _ => continue,
         }
         let length = tails.partition_point(|&tail| words[tail].line <= word.line);
@@ -92,16 +84,10 @@ pub fn append(stream: TokenStream, input: TokenStream, text: &mut String, line: 
     flatten(stream, &mut words);
     flatten(input, &mut written);
     let chosen = in_order(&words, &written);
-    let mut joint = false;
-    for (word, chosen) in words.iter().zip(chosen) {
-        if chosen && word.line > *line {
-            text.extend(std::iter::repeat_n('\n', word.line - *line));
-            *line = word.line;
-        } else if !joint {
-            text.push(' ');
-        }
-        text.push_str(&word.text);
-        *line += word.text.matches('\n').count();
-        joint = word.joint;
+    for (word, chosen) in words.iter_mut().zip(chosen) {
+        word.placed = chosen;
     }
+    let laid = String::from_utf8(lay_out(&words, *line)).expect("whole words of UTF-8");
+    *line += laid.matches('\n').count();
+    text.push_str(&laid);
 }
