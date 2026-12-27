@@ -163,6 +163,19 @@ We moved the 13 modules that need no others (7,500 of 40,800 lines) into a libra
 - 7% counts, and more needs the modules untangled first; for new projects, keep modules free of circular use so that a split stays possible
 - 5 edits per number, all within 75 ms; scripts: [split_crate.sh](../experiments/compile_cost/split_crate.sh), [module_graph.py](../experiments/compile_cost/module_graph.py)
 
+### In amh since 2026-12-27
+
+Its maintainer moved 17 modules into a library crate and sent collecting, extending and sorting through [shared functions](vendor-generics-macros.md). Their measurement on the released code, 8 interleaved rounds, one added unused function:
+
+| Edit in | Before | Split | Split and shared functions |
+|---|---:|---:|---:|
+| the large remaining part | 1.92 s | 1.70 s | 1.60 s |
+| the moved part | 1.89 s | 2.27 s | 2.19 s |
+
+- average edit about 10% faster, weighted by the commits above; edits in the moved part 16% slower
+- shared functions alone: 2-5% faster, less than the 9% of our trial, and 2 rounds disagreed even on the direction. Running speed unchanged
+- `split_crate.sh` fits the older code only
+
 ## Do fewer dependencies help amh?
 
 First builds yes, edits no. We tried two cuts on a private copy.
@@ -177,7 +190,7 @@ First builds yes, edits no. We tried two cuts on a private copy.
     - catch: every `ureq` agent must then also be set to `TlsProvider::NativeTls`, or its first HTTPS call panics; amh has 6 such places
     - with that set, a test program fetched a normal site and refused an expired and a self-signed certificate
 - `imap` pulls in the whole `regex` engine for one line that removes a leading `+ `; a copy with that line rewritten drops 6 crates
-- proposed to the owner of amh on 2026-12-27; the risk is a mistake in how it sends all messages and mail
+- in amh since 2026-12-27, 167 to 155 crates; its maintainer's own timing was too noisy to confirm the gain
 - for new projects: choose one TLS library at the start, and look at what a dependency pulls in (`cargo tree`)
 - 2 first builds and 3 edits per row, 8 jobs, idle 32-core server, 2026-12-23; the changed amh was only built, not run; script: [fewer_deps.sh](../experiments/compile_cost/fewer_deps.sh)
 

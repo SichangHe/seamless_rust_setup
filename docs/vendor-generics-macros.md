@@ -52,6 +52,8 @@ We sent all collecting, extending and sorting in amh through shared functions th
 - all tests still pass (amh's 363 and a new one); running speed was not measured, and it probably allocates more
 - new code can do this at no cost where types nest deeply; boxing `warp` routes saved [29% of a full compile](slow-and-large.md)
 
+- in amh since 2026-12-27: its maintainer measured only [2-5% per edit](slow-and-large.md) for this alone, with more rounds, and unchanged running speed
+
 ## No procedural macros
 
 We replaced all procedural macros in TeamTypeV's non-test code, except helpers inside `tokio::select!`. The code is the macros' own output, plus a Python generator for `async_trait`, `tokio::main` and `docstr`.
