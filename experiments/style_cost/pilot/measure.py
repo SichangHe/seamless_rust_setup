@@ -9,10 +9,17 @@ edit from the saved build folder of that variant's first build. Run under `tasks
 import ctypes, json, os, random, re, resource, shutil, subprocess, sys, time
 from pathlib import Path
 
-WORK, SECONDS = Path(sys.argv[1]).resolve(), float(sys.argv[2])
-W, TARGET, LIBS, SAVED = (WORK / n for n in ("w", "target", "libs", "saved"))
-ENV = {**os.environ, "CARGO_TARGET_DIR": str(TARGET)}
 COMMANDS = {"build": ["cargo", "build"], "test": ["cargo", "test", "--no-run"]}
+
+
+def configure(work, package="amh"):
+    """Set where to build and which package every timed command must compile."""
+    global WORK, W, TARGET, LIBS, SAVED, ENV, PACKAGE
+    WORK, PACKAGE = Path(work).resolve(), package
+    W, TARGET, LIBS, SAVED = (WORK / n for n in ("w", "target", "libs", "saved"))
+    ENV = {**os.environ, "CARGO_TARGET_DIR": str(TARGET)}
+
+
 COUNTS = shutil.which("perf") is not None and not subprocess.run(
     ["perf", "stat", "-e", "instructions:u", "true"], capture_output=True
 ).returncode
@@ -43,7 +50,7 @@ def cargo(kind):
             os.wait()
     except ChildProcessError:
         pass
-    if done.returncode or "Compiling amh " not in done.stderr:
+    if done.returncode or f"Compiling {PACKAGE} " not in done.stderr:
         sys.exit(f"{kind} failed or built nothing:\n{done.stderr[-4000:]}")
     result = {"wall": wall, "cpu": cpu() - before}
     if COUNTS:
@@ -86,43 +93,54 @@ def edited(text, name):
     sys.exit(f"no body for {name}")
 
 
-def measure(variant, round_):
-    source = WORK / "variants" / variant
+def libraries(source):
+    """Save the build folder with only the libraries compiled."""
+    sync(source, W)
+    shutil.rmtree(TARGET, ignore_errors=True)
+    for command in (*COMMANDS.values(), ["cargo", "clean", "-p", PACKAGE]):
+        subprocess.run(command, cwd=W, env=ENV, check=True, capture_output=True)
+    sync(TARGET, LIBS)
+
+
+def measure(source, edits):
+    """First build and size of the tree at `source`, then every edit of `edits`."""
     sync(source, W)
     sync(LIBS, TARGET)
     first = {kind: cargo(kind) for kind in COMMANDS}
     size = sizes()
     sync(TARGET, SAVED)
-    edits = json.loads((WORK / "edits.json").read_text())
-    order = random.sample(range(len(edits)), len(edits))
     after = {}
-    for i in order:
+    for i in random.sample(range(len(edits)), len(edits)):
         file, name = edits[i]
         sync(SAVED, TARGET)
         path = W / file
         path.write_text(edited(path.read_text(), name))
         after[i] = {kind: cargo(kind) for kind in COMMANDS}
         shutil.copy2(source / file, path)
-    return {"variant": variant, "round": round_, "first": first, "size": size, "edits": after}
+    return {"first": first, "size": size, "edits": after}
 
 
-start = time.monotonic()
-sync(WORK / "variants" / "original", W)
-shutil.rmtree(TARGET, ignore_errors=True)
-for command in (*COMMANDS.values(), ["cargo", "clean", "-p", "amh"]):
-    subprocess.run(command, cwd=W, env=ENV, check=True, capture_output=True)
-sync(TARGET, LIBS)
-variants = sorted(p.name for p in (WORK / "variants").iterdir())
-longest, round_ = 0.0, 0
-with (WORK / "results.jsonl").open("a") as results:
-    while True:
-        round_ += 1
-        for variant in random.sample(variants, len(variants)):
-            left = SECONDS - (time.monotonic() - start)
-            if left < 1.1 * longest:
-                sys.exit(0)
-            began = time.monotonic()
-            results.write(json.dumps(measure(variant, round_)) + "\n")
-            results.flush()
-            longest = max(longest, time.monotonic() - began)
-            print(f"round {round_} {variant} {time.monotonic() - began:.0f} s", flush=True)
+def main():
+    configure(sys.argv[1])
+    seconds = float(sys.argv[2])
+    start = time.monotonic()
+    libraries(WORK / "variants" / "original")
+    edits = json.loads((WORK / "edits.json").read_text())
+    variants = sorted(p.name for p in (WORK / "variants").iterdir())
+    longest, round_ = 0.0, 0
+    with (WORK / "results.jsonl").open("a") as results:
+        while True:
+            round_ += 1
+            for variant in random.sample(variants, len(variants)):
+                if seconds - (time.monotonic() - start) < 1.1 * longest:
+                    return
+                began = time.monotonic()
+                row = measure(WORK / "variants" / variant, edits)
+                results.write(json.dumps({"variant": variant, "round": round_, **row}) + "\n")
+                results.flush()
+                longest = max(longest, time.monotonic() - began)
+                print(f"round {round_} {variant} {time.monotonic() - began:.0f} s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

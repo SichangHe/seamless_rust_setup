@@ -10,14 +10,28 @@ wrapped each in a child module, which changes what shares a unit.
 import json, random, re, shutil, subprocess, sys
 from pathlib import Path
 
-SUBJECT, PLACES, TOOL, OUT = (Path(a).resolve() for a in sys.argv[1:])
 N_PICKS, PICK_SIZE, N_MOVINGS, N_EDITS, N_RENAMED, N_MOVED = 5, 100, 4, 20, 150, 40
 FN = re.compile(r"^(pub(?:\([a-z]+\))? )?(async )?fn (\w+)", re.M)
-places = json.loads(PLACES.read_text())
 
 
 def sources(root):
     return sorted((root / "src").rglob("*.rs"))
+
+
+# Comments, string and character literals, whose braces do not count, and braces.
+BRACES = re.compile(
+    r"""//[^\n]*|/\*.*?\*/|\bb?r(#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\[^']+|\\'|[^\\'])'|[{}]""", re.S
+)
+
+
+def closing(text, at):
+    """The end of the line that closes the first brace after `at`."""
+    depth = 0
+    for token in BRACES.finditer(text, at):
+        depth += {"{": 1, "}": -1}.get(token[0], 0)
+        if token[0] == "}" and depth == 0:
+            return text.index("\n", token.start()) + 1
+    sys.exit(f"unclosed function: {text[at:at + 80]}")
 
 
 def blocks(text):
@@ -30,31 +44,25 @@ def blocks(text):
             if not text[above:start].startswith(("//", "#[")):
                 break
             start = above
-        line_end = text.index("\n", m.start())
-        if text[m.start() : line_end].rstrip().endswith("}"):
-            end = line_end + 1
-        else:
-            close = text.find("\n}\n", m.start())
-            if close < 0:
-                continue
-            end = close + 3
+        end = closing(text, m.start())
         found.append((start, end, m))
     return found
 
 
-def copy(name):
-    to = OUT / "variants" / name
+def copy(subject, out, name):
+    to = out / "variants" / name
     shutil.rmtree(to, ignore_errors=True)
-    shutil.copytree(SUBJECT, to, ignore=shutil.ignore_patterns(".git", "target"))
+    shutil.copytree(subject, to, ignore=shutil.ignore_patterns(".git", "target"))
     return to
 
 
-def edit_targets():
+def edit_targets(subject, places, n=N_EDITS, seed=1):
     """Half functions with a convertible place inside, half without, none in test modules."""
     with_habit, without = [], []
-    for path in sources(SUBJECT):
-        text, file = path.read_text(), str(path.relative_to(SUBJECT))
-        if path.name == "tests.rs":
+    for path in sources(subject):
+        text, file = path.read_text(), str(path.relative_to(subject))
+        # A binary's own file is not built by `test` when the program has `test = false`.
+        if path.name == "tests.rs" or "bin" in path.parts[len(subject.parts) :]:
             continue
         cut = text.find("#[cfg(test)]\nmod ")
         names = [m[3] for _, _, m in blocks(text)]
@@ -67,15 +75,14 @@ def edit_targets():
                 for p in places
             )
             (with_habit if inside else without).append((file, m[3]))
-    rng = random.Random(1)
-    half = N_EDITS // 2
+    rng = random.Random(seed)
+    half = n // 2
     return rng.sample(with_habit, half) + rng.sample(without, half)
 
 
-def builds(root):
-    target = OUT / "check_target"
+def builds(root, target):
     done = subprocess.run(
-        ["cargo", "+1.101.0", "check", "-q", "--all-targets", "--message-format=json"],
+        ["cargo", "check", "-q", "--all-targets", "--message-format=json"],
         cwd=root, env={**__import__("os").environ, "CARGO_TARGET_DIR": str(target)},
         capture_output=True, text=True,
     )
@@ -127,72 +134,100 @@ def reorder(root, seed):
     return n
 
 
-def move(root, seed):
-    """Wrap functions each in a child module; drop those that then fail to compile."""
+def wrap(root, originals, selected):
+    """Rewrite `originals`, the sources of `root`, with each `selected` function in a child module."""
+    for path, text in originals.items():
+        for a, b, m in reversed(blocks(text)):
+            key = (path.relative_to(root), m[3])
+            if key not in selected:
+                continue
+            name, vis = m[3], m[1] or ""
+            body = text[a:b]
+            if not vis:
+                at = m.start() - a
+                body = body[:at] + "pub(super) " + body[at:]
+            text = (
+                text[:a] + f"mod sc_moved_{name} {{\nuse super::*;\n{body}}}\n"
+                f"{vis}use sc_moved_{name}::{name};\n" + text[b:]
+            )
+        path.write_text(text)
+
+
+def enclosing(root, path, line):
+    """The wrapped function whose child module holds `line` of `path`, if any."""
+    if not (root / path).is_file():
+        return None
+    above = "\n".join((root / path).read_text().split("\n")[:line])
+    opened = re.findall(r"^mod sc_moved_(\w+) \{", above, re.M)
+    if opened and f"use sc_moved_{opened[-1]}::" not in above:
+        return Path(path), opened[-1]
+    return None
+
+
+def move(seed, target, *roots):
+    """Wrap the same functions of every tree in child modules; return them. Functions that then
+    fail to compile in some tree are dropped from all."""
+    originals = [{p: p.read_text() for p in sources(root)} for root in roots]
     every = [
-        (p.relative_to(root), m[3])
-        for p in sources(root)
-        for _, _, m in blocks(p.read_text())
-        if m[3] != "main" and p.name != "tests.rs"
+        (p.relative_to(roots[0]), m[3])
+        for p, text in originals[0].items()
+        for a, b, m in blocks(text)
+        # A path relative to the module would name something else from the child module.
+        if m[3] != "main" and p.name != "tests.rs" and not re.search(r"\b(super|self)::", text[a:b])
     ]
-    chosen = random.Random(seed).sample(every, 3 * N_MOVED)
-    originals = {p: p.read_text() for p in sources(root)}
-
-    def write(selected):
-        for path, text in originals.items():
-            for a, b, m in reversed(blocks(text)):
-                key = (path.relative_to(root), m[3])
-                if key not in selected:
-                    continue
-                name, vis = m[3], m[1] or ""
-                body = text[a:b]
-                if not vis:
-                    at = m.start() - a
-                    body = body[:at] + "pub(super) " + body[at:]
-                text = (
-                    text[:a] + f"mod sc_moved_{name} {{\nuse super::*;\n{body}}}\n"
-                    f"{vis}use sc_moved_{name}::{name};\n" + text[b:]
-                )
-            path.write_text(text)
-
-    selected = chosen[:]
-    for _ in range(8):
-        write(set(selected[:N_MOVED]))
-        errors = builds(root)
+    selected = random.Random(seed).sample(every, min(3 * N_MOVED, len(every)))
+    for _ in range(12):
+        chosen = selected[:N_MOVED]
+        errors = []
+        for root, texts in zip(roots, originals):
+            wrap(root, texts, set(chosen))
+            errors = builds(root, target)
+            if errors:
+                break
         if not errors:
-            return len(selected[:N_MOVED])
+            return chosen
         text = "".join(errors)
-        bad = [k for k in selected[:N_MOVED] if re.search(rf"\b{k[1]}\b", text)]
+        inside = {enclosing(root, path, int(line)) for path, line in re.findall(r"--> ([^:]+):(\d+):", text)}
+        bad = [k for k in chosen if k in inside or re.search(rf"\b{k[1]}\b", text)]
         if not bad:
             sys.exit(text[:4000])
         selected = [k for k in selected if k not in bad]
-    sys.exit("moved placebo still fails:\n" + "".join(errors)[:4000])
+    sys.exit("moved functions still fail:\n" + "".join(errors)[:4000])
 
 
-def apply(root, *choice):
+def apply(tool, places, root, *choice):
     done = subprocess.run(
-        [TOOL, "apply", PLACES, root, *choice], check=True, capture_output=True, text=True
+        [tool, "apply", places, root, *choice], check=True, capture_output=True, text=True
     )
     return len(done.stdout.split())
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-edits = edit_targets()
-(OUT / "edits.json").write_text(json.dumps(edits))
-keep = {name for _, name in edits}
-n_places = sum("Ok" in p["rewrite"] for p in places)
-shutil.rmtree(OUT / "variants", ignore_errors=True)
-made = {"original": 0}
-copy("original")
-made["all"] = apply(copy("all"), "all")
-for seed in range(1, N_PICKS + 1):
-    made[f"pick{seed}"] = apply(copy(f"pick{seed}"), "fraction", str(PICK_SIZE / n_places), str(seed))
-made["rename1"] = rename(copy("rename1"), 1, keep)
-made["reorder1"] = reorder(copy("reorder1"), 1)
-for seed in range(1, N_MOVINGS + 1):
-    made[f"moved{seed}"] = move(copy(f"moved{seed}"), seed)
-for name, n in made.items():
-    errors = builds(OUT / "variants" / name)
-    print(name, n, "FAILS" if errors else "compiles")
-    if errors:
-        print("".join(errors)[:3000])
+def main():
+    subject, places_json, tool, out = (Path(a).resolve() for a in sys.argv[1:])
+    places = json.loads(places_json.read_text())
+    out.mkdir(parents=True, exist_ok=True)
+    edits = edit_targets(subject, places)
+    (out / "edits.json").write_text(json.dumps(edits))
+    keep = {name for _, name in edits}
+    n_places = sum("Ok" in p["rewrite"] for p in places)
+    shutil.rmtree(out / "variants", ignore_errors=True)
+    check = out / "check_target"
+    made = {"original": 0}
+    copy(subject, out, "original")
+    made["all"] = apply(tool, places_json, copy(subject, out, "all"), "all")
+    for seed in range(1, N_PICKS + 1):
+        root = copy(subject, out, f"pick{seed}")
+        made[f"pick{seed}"] = apply(tool, places_json, root, "fraction", str(PICK_SIZE / n_places), str(seed))
+    made["rename1"] = rename(copy(subject, out, "rename1"), 1, keep)
+    made["reorder1"] = reorder(copy(subject, out, "reorder1"), 1)
+    for seed in range(1, N_MOVINGS + 1):
+        made[f"moved{seed}"] = len(move(seed, check, copy(subject, out, f"moved{seed}")))
+    for name, n in made.items():
+        errors = builds(out / "variants" / name, check)
+        print(name, n, "FAILS" if errors else "compiles")
+        if errors:
+            print("".join(errors)[:3000])
+
+
+if __name__ == "__main__":
+    main()
