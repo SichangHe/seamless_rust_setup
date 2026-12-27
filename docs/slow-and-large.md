@@ -75,7 +75,7 @@ All on private copies.
 - TeamTypeV and its dependencies `iroh` and `iroh-relay` each also build a C-style shared library (`cdylib`)
 - nothing in the TeamTypeV repository uses them; outside users are unknown
 - without TeamTypeV's own, a small edit compiles in 2.2 s instead of 2.8 s
-- TeamTypeV's build script also compiles all of `automerge` to re-check one tracked file
+- TeamTypeV's build script also compiles all of `automerge` to re-check one tracked file; since 2026-12-27 a test does that instead
 
 ### Vendoring has a catch
 
