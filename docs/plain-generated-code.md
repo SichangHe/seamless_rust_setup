@@ -30,6 +30,14 @@ With 40 types, miniserde and nanoserde built about as fast as plain code (0.73 a
 ## Method and limits
 
 - `experiments/plain_json`: `make.py` writes the programs, `measure.py` builds them in random order on 4 fixed processors; medians of 2 rounds (4 with 40 types), 6 edits elsewhere and 4 new fields. Oak, 2026-12-27, Rust and linker settings as in our setup, files in memory
-- the types are made up, with field kinds as in meta_harness: strings, numbers, booleans, options, lists, nested types. No enums, floats, maps or borrowed data
+- the types are made up, with field kinds as in a private project of ours: strings, numbers, booleans, options, lists, nested types. No enums, floats, maps or borrowed data
 - generation time is not included
 - the plain reader keeps the last of repeated fields, where serde refuses them, and its error texts differ
+
+## Design so far (not built)
+
+- the user writes a behavior once, with a loop over the fields and cases per kind of type; the tool unrolls it before compiling into plain functions for each type that uses it, as Zig's `inline for` does inside the compiler
+- dropped: functions that read a table of fields while running, as facet does. Less to compile, but slower to run
+- generators are run by `cargo macro2code`, which already marks, writes files and checks that they are current; closest existing runner: cargo-px, whole crates only ([related work](code-generation-related-work.md))
+- they read source text (`syn`) first; real types, from rust-analyzer or rustdoc, only once a generator needs them
+- small edits count most, then the first build, then disk space ([goals](../HUMAN_REQUEST.md))

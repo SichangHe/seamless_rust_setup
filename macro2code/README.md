@@ -69,3 +69,13 @@ Check it with `verus --crate-type=lib src/proven.rs` (0.2026.12.06). Proven:
 
 Not proven: file access, `adopt`, parsing, which items are marked, running macros, `prettyplease` (prints
 derived code), and the check in generated files that their source is unchanged.
+
+## Working on this tool
+- It generates its own `src/proven.m2c`. After editing `proven.rs` it no longer builds, so generate with an
+  earlier build: copy `target/debug/cargo-macro2code` elsewhere first, run that copy here, then build.
+  After changing what is generated (`source.rs`), build and generate once more with the new build
+- run the tests with the new build on `PATH`: `tests/macro2code_check.rs` calls `cargo macro2code`
+- after changing `proven.rs`, also break the code on purpose, e.g. skip a check; Verus must reject it
+- the check in generated files runs inside the compiler: keep it from comparing the whole item more than
+  once at one place, or an edit in a long item hangs the build
+- `cargo fmt` formats `tests/macro2code_check.rs` in users' projects, so its text must be as rustfmt writes it
