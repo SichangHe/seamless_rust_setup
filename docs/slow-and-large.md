@@ -61,6 +61,7 @@ All on private copies.
 - full compile 8.2 to 5.8 s, small edit 1.4 to 1.1 s, 13 lines added or changed
 - 21 requests over 7 paths returned the same responses, and both websockets still connect
 - cost: one heap allocation per route tried, per request
+- in mdbook_ls since 2026-12-27, measured again by its maintainer on the newer code: full compile 6.8 to 5.6 s (18%, 3 runs each); after an edit that only adds a comment, no gain (0.70 and 0.72 s)
 
 ### Drop macros that pull in a second copy of a library
 
