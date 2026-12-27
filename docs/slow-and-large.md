@@ -159,7 +159,7 @@ We moved the 13 modules that need no others (7,500 of 40,800 lines) into a libra
 - the other 33,000 lines are one group of 36 modules that all need each other, directly or not, so Rust cannot split them as they are
 - the most edited modules (`watch`, `actions`, `zulip`, `cli`) are in that group
 - inference, not tested: time falls about 0.03 s per 1,000 lines moved out, so a crate holding only `watch`, `actions`, `cli` and `main` (6,600 lines) would rebuild in about 0.7 s; that needs a rewrite of how the modules call each other
-- verdict: not worth doing for speed alone; for new projects, keep modules free of circular use so that a split stays possible
+- 7% counts, and more needs the modules untangled first; for new projects, keep modules free of circular use so that a split stays possible
 - 5 edits per number, all within 75 ms; scripts: [split_crate.sh](../experiments/compile_cost/split_crate.sh), [module_graph.py](../experiments/compile_cost/module_graph.py)
 
 ## Do fewer dependencies help amh?
