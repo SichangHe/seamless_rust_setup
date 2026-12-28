@@ -1,5 +1,6 @@
 """Usage: make.py VARIANT TYPES DIR [FIELD]: the same program with one JSON method. VARIANT: serde, miniserde, nanoserde, plain, none;
-plain_mod: generated functions in 1 child module; plain_mods: 1 child module per type.
+plain_mod: generated functions in 1 child module; plain_mods: 1 child module per type;
+plain_trait: trait.rs by hand, its implementations for the types generated in 1 child module; plain_forward: the same, but those only call functions there.
 FIELD: one more field, of this name, in T5."""
 import pathlib, random, sys
 name, count, out = sys.argv[1], int(sys.argv[2]), pathlib.Path(sys.argv[3])
@@ -23,7 +24,9 @@ def sample(t, k):
     if t.startswith("Option"): return f"Some({sample(inner, k)})"
     if t.startswith("Vec"): return f"vec![{sample(inner, k)}, {sample(inner, k + 1)}]"
     return f"{t}::sample()"
+trait = layout in ("trait", "forward")
 def write(t, v, ref=False):
+    if trait: return f"{v}.write(out);"
     r = v if ref else f"&{v}"
     d = f"*{v}" if ref else v
     if t == "String": return f"json::write_str(out, {r});"
@@ -32,6 +35,7 @@ def write(t, v, ref=False):
     if t.startswith("Vec"): return f"out.push('['); let mut comma = false; for x in {r} {{ if comma {{ out.push(','); }} comma = true; {write(t[4:-1], 'x', True)} }} out.push(']');"
     return f"write_{t.lower()}(out, {r});"
 def read(t):
+    if trait: return "Json::read(r)?"
     if t == "String": return "r.string()?"
     if t in ("u64", "i64", "bool"): return f"r.{t}()?"
     if t.startswith("Option"): return f"if r.null() {{ None }} else {{ Some({read(t[7:-1])}) }}"
@@ -49,14 +53,22 @@ for i, fields in enumerate(types):
     lets = "".join(f"    let mut {n} = None;\n" for n, _ in fields)
     arms = "".join(f'            "{n}" => {n} = Some({read(t)}),\n' for n, t in fields)
     ends = "".join(f"        {n}: " + (f"{n}.unwrap_or_default(),\n" if t.startswith("Option") else f'match {n} {{ Some(x) => x, None => return Err(r.fail("no field `{n}`")) }},\n') for n, t in fields)
+    if trait: ends = "".join(f"        {n}: match {n} {{ Some(x) => x, None => Json::missing(r, \"{n}\")? }},\n" for n, _ in fields)
     functions[-1] += (f"pub fn read_t{i}(r: &mut Reader) -> Res<T{i}> {{\n{lets}    let mut first = true;\n    r.open(b'{{')?;\n    while r.more(b'}}', &mut first)? {{\n        match &*r.key()? {{\n{arms}            _ => r.skip()?,\n        }}\n    }}\n    Ok(T{i} {{\n{ends}    }})\n}}\n")
-if layout == "mod": src.append("pub mod generated {\nuse super::*;\n" + "".join(functions) + "}\nuse generated::*;\n")
+    if trait:
+        write_fn, read_fn = functions[-1].split("pub fn read_", 1)
+        if layout == "forward": functions[-1] += f"impl Json for T{i} {{\n    #[inline]\n    fn write(&self, out: &mut String) {{\n        write_t{i}(out, self)\n    }}\n    #[inline]\n    fn read(r: &mut Reader) -> Res<Self> {{\n        read_t{i}(r)\n    }}\n}}\n"
+        else: functions[-1] = f"impl Json for T{i} {{\n" + write_fn.replace(f"pub fn write_t{i}(out: &mut String, v: &T{i}) {{", "fn write(&self, out: &mut String) {\n    let v = self;") + "pub fn read_".replace("pub fn read_", "fn read") + read_fn[len(f"t{i}"):] + "}\n"
+if trait: src.append((here / "trait.rs").read_text())
+if layout == "mod" or trait: src.append("pub mod generated {\nuse super::*;\n" + "".join(functions) + "}\n" + ("" if layout == "trait" else "use generated::*;\n"))
 elif layout == "mods": src += [f"pub mod generated_{i} {{\nuse super::*;\n{f}}}\nuse generated_{i}::*;\n" for i, f in enumerate(functions)]
 else: src += functions
 to = {"serde": "serde_json::to_string(&v).expect(\"write\")", "miniserde": "miniserde::json::to_string(&v)", "nanoserde": "nanoserde::SerJson::serialize_json(&v)"}
 fr = {"serde": "serde_json::from_str(text).expect(\"read\")", "miniserde": "miniserde::json::from_str(text).expect(\"read\")", "nanoserde": "nanoserde::DeJson::deserialize_json(text).expect(\"read\")"}
 for i in range(count):
-    if variant == "plain":
+    if trait:
+        w = "let mut out = String::new(); v.write(&mut out); out"; rd = "let mut r = Reader::new(text); let v = Json::read(&mut r).expect(\"read\"); r.end().expect(\"end\"); v"
+    elif variant == "plain":
         w = f"let mut out = String::new(); write_t{i}(&mut out, &v); out"; rd = f"let mut r = Reader::new(text); let v = read_t{i}(&mut r).expect(\"read\"); r.end().expect(\"end\"); v"
     elif variant == "none": w = "String::new()"; rd = f"T{i}::sample()"
     else: w = to[variant]; rd = fr[variant]

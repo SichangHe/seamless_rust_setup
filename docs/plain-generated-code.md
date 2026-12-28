@@ -23,9 +23,20 @@ With 40 types, miniserde and nanoserde built about as fast as plain code (0.73 a
 ## Design rules that follow
 
 - **Generated functions go into a child module, not beside the types.** rustc divides its work by module, so in the same module every edit compiled all generated functions again (0.62 of 1.17 s). A child module still sees private fields
-- free functions, not trait impls. Not tested: whether trait impls in a child module gain the same; rustc may place them with their type
+- the code goes into free functions, not trait methods. **A trait is fine as long as its generated methods only call those functions**: then users can write ordinary traits, and rustc finds the implementation for each field (table below). In trait methods directly, the gain is lost; likely rustc places them with their type
 - 1 module for all types is enough; 1 per type gained nothing clear
 - what is long and equal for all types goes into shared functions
+
+160 types, 2026-12-28, 5 rounds, medians, all in 1 child module, identical output:
+
+| | functions only | trait calls functions | code in trait methods | no JSON |
+|---|---:|---:|---:|---:|
+| own crate from nothing | 1.94 s | 2.11 | 2.23 | 0.47 |
+| edit elsewhere | 0.48 s | **0.51** | 1.15 | 0.31 |
+| new field in 1 type | 1.39 s | 1.51 | 1.65 | 0.37 |
+| build folder | 40 MB | 45 | 43 | 20 |
+| release run | 575 µs | 579 | 569 | |
+| development run | 3.5 ms | 3.5 | 3.5 | |
 
 ## Method and limits
 
@@ -36,8 +47,8 @@ With 40 types, miniserde and nanoserde built about as fast as plain code (0.73 a
 
 ## Design so far (not built)
 
-- the user writes a behavior once, with a loop over the fields and cases per kind of type; the tool unrolls it before compiling into plain functions for each type that uses it, as Zig's `inline for` does inside the compiler
+- [field loops](field-loops.md): how a user writes a behavior once, as an ordinary trait with a loop over the fields
 - dropped: functions that read a table of fields while running, as facet does. Less to compile, but slower to run
 - generators are run by `cargo macro2code`, which already marks, writes files and checks that they are current; closest existing runner: cargo-px, whole crates only ([related work](code-generation-related-work.md))
-- they read source text (`syn`) first; real types, from rust-analyzer or rustdoc, only once a generator needs them
+- they read source text (`syn`) only; rustc resolves the types through the trait
 - small edits count most, then the first build, then disk space ([goals](../HUMAN_REQUEST.md))

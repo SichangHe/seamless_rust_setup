@@ -10,6 +10,7 @@ The work is organized around the human's requested feedback loop: edit a file, e
 - [can Rust builds match Go](match-go.md): code style against libraries
 - [which ways of writing cost most](style-experiment.md): design of tests on real programs
 - [generated plain code against serde](plain-generated-code.md): JSON without generics or traits, and where to put it
+- [field loops](field-loops.md): design for writing a trait once for all structs and enums
 - [related work](related-work.md): what others measured, and how to measure
 - [smaller build folders](build-dir-size.md): share equal libraries between checkouts
 - [one cache for all machines](shared-cache.md): share compiled files over a network drive
