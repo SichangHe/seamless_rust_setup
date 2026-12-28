@@ -43,6 +43,7 @@ With 40 types, miniserde and nanoserde built about as fast as plain code (0.73 a
 - `experiments/plain_json`: `make.py` writes the programs, `measure.py` builds them in random order on 4 fixed processors; medians of 2 rounds (4 with 40 types), 6 edits elsewhere and 4 new fields. Oak, 2026-12-27, Rust and linker settings as in our setup, files in memory
 - the types are made up, with field kinds as in a private project of ours: strings, numbers, booleans, options, lists, nested types. No enums, floats, maps or borrowed data
 - generation time is not included
+- to repeat: `measure.py EMPTY_FOLDER_IN_MEMORY 200 160 plain_mod plain_trait plain_forward none`, about 3.5 minutes; needs `~/.cargo/bin` on `PATH`, which agent shells on Oak may lack
 - the plain reader keeps the last of repeated fields, where serde refuses them, and its error texts differ
 
 ## Design so far (not built)

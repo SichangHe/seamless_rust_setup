@@ -96,3 +96,9 @@ impl<E: Enum> Show for E {
 - each generated trait method only calls a plain function in a child module. Measured on 160 types: an edit elsewhere takes 0.51 s, against 1.15 s with the code directly in the trait methods and 0.48 s without traits; same running speed ([measurements](plain-generated-code.md))
 - tried on 2026-12-28: 2 new agents, given only this page, each wrote a program they had not seen (settings text; bytes with skipped fields and enums with data). Both used the loops, slots and enums as meant, judged by reading, not compiled (`../experiments/field_loops/by_new_agent_*.rs`). Added since, from what they had to guess or could not express: imports, labels, several traits, `index`, `has`
 - open: texts such as lowercase names are made while running; options are texts only, so a wrong default shows up while running
+
+## For building it (ideas, not tried)
+- the hidden implementation is valid Rust syntax, so `syn` and `rustfmt` can read it. The mark is the existing `derive` mark of macro2code: a derive that names a trait with such an implementation is copied, any other runs its macro
+- 1 local variable per field for `slots`, e.g. `found_width`; each copy a labeled block, so that `continue` becomes leaving the block and `break` leaving an outer one
+- generated trait methods: `#[inline]`, only calling `write_t1(out, self)` and the like in the child module, as `plain_forward` in `experiments/plain_json/make.py` prints
+- not settled: whether `found.build()` costs running time through its panic; types with generics or lifetimes, which the first real project (meta_harness) has
