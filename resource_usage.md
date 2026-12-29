@@ -51,7 +51,7 @@ Check date: 2026-12-18. Commit checked: bcfd188. Method: static reading only; no
 ## setup/ (installer)
 
 - `get.sh`, `install.sh`: download one tarball (and optionally the Wild linker) into a `mktemp -d` dir removed on exit; copy a few small files. Light.
-- `rustc-wrapper` starts `gc` in the background under `nice -n 19 ionice -c 3`, at most once per hour (lock + timestamp).
+- `rustc-wrapper` starts `gc` in the background under `nice -n 19 ionice -c 3`, at most once per 10 minutes (lock + timestamp).
 - `gc`: `rm -rf` of build dirs unused for 14 days (configurable). Deletion of large target dirs can cause a burst of disk I/O, at idle priority.
 - `uninstall.sh --purge`: `rm -rf` of the shared build dir; same I/O note.
 - Builds themselves use normal rustc/linker parallelism (multi-core); this setup does not add load beyond that.

@@ -101,4 +101,4 @@ impl<E: Enum> Show for E {
 - the hidden implementation is valid Rust syntax, so `syn` and `rustfmt` can read it. The mark is the existing `derive` mark of macro2code: a derive that names a trait with such an implementation is copied, any other runs its macro
 - 1 local variable per field for `slots`, e.g. `found_width`; each copy a labeled block, so that `continue` becomes leaving the block and `break` leaving an outer one
 - generated trait methods: `#[inline]`, only calling `write_t1(out, self)` and the like in the child module, as `plain_forward` in `experiments/plain_json/make.py` prints
-- not settled: whether `found.build()` costs running time through its panic; types with generics or lifetimes, which the first real project (meta_harness) has
+- not settled: whether `found.build()` costs running time through its panic; types with generics or lifetimes, which the first real project has

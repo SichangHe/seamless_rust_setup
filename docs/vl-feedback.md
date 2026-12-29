@@ -12,7 +12,7 @@ Lessons they reported:
 
 How this setup relates:
 - already matches: the global `build-dir` puts intermediates under `~/.cargo/build/`, outside sources
-- already matches: cleanup is age-based (14 idle days), runs at idle priority at most hourly, never on exit
+- already matches: cleanup is age-based (14 idle days), runs at idle priority at most every 10 minutes, never on exit
 - not covered: detecting writes to read-only sources; rlib reuse across replay and test
 
 Follow-up from VL (2026-12-21):
