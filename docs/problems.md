@@ -57,6 +57,7 @@ no tests cover these scripts, so check by hand
 
 - a fix here changes no machine: each has its own copy in `$CARGO_HOME/seamless_rust_setup/`
   - rerun `setup/install.sh` on each; `remote-cargo` is copied by hand to a folder on `PATH`
+  - which machines: private notes, named at the end of this page
   - is a copy old? `cmp setup/gc ~/.cargo/seamless_rust_setup/gc`
 - `rustc-wrapper`
   - keep it in bash: `dash` drops variables such as `CARGO_BIN_EXE_my-tool`, and integration tests stop compiling
@@ -75,4 +76,4 @@ no tests cover these scripts, so check by hand
 
 - this repository is public: before each push, search the diff for names of private projects, machines, users and paths
   - names of private projects got in twice, through measurements and design notes
-- names and state of our own machines: private notes, search our work logs for "Our Rust build setup"
+- names and state of our own machines: private notes `work_logs/reports/rust-operating-notes-*.md` in the home folder of our main machine
