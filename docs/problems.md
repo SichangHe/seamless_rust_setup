@@ -56,7 +56,10 @@ find your symptom, or read the section for what you are about to do. Only what c
 no tests cover these scripts, so check by hand
 
 - a fix here changes no machine: each has its own copy in `$CARGO_HOME/seamless_rust_setup/`
-  - rerun `setup/install.sh` on each; `remote-cargo` is copied by hand to a folder on `PATH`
+  - on each, copy the changed script in as a new file, then rename it over the old one, so that running builds never see half of it: `d=~/.cargo/seamless_rust_setup; cp setup/gc $d/gc.new && mv $d/gc.new $d/gc`
+  - `remote-cargo` is copied the same way to a folder on `PATH`
+- rerunning `setup/install.sh` uninstalls first: usage times, logs and the local cache are lost, and builds running meanwhile miss their compiler wrapper
+  - only for a new wild or changed `config.toml`, while nothing builds there
   - which machines: private notes, named at the end of this page
   - is a copy old? `cmp setup/gc ~/.cargo/seamless_rust_setup/gc`
 - `rustc-wrapper`
