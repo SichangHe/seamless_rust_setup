@@ -63,6 +63,16 @@ We tried to have it earlier, through our compiler wrapper, and withdrew it befor
 - before we move to 1.103: check that kache and `shrink` handle these libraries
 - Rust 1.101.0, no shared cache, 4 cores with 8 threads. Script and the withdrawn change: [project.sh, wrapper.patch](../experiments/embed_metadata)
 
+## One integration test program instead of many
+
+Each file in `tests/` becomes a program that links the whole library again. With `tests/it/main.rs` and one `mod` per file there is only 1.
+assumls, 8 programs into 1, same 35 tests pass (2026-12-29, Rust 1.101.0, 4 cores with 8 threads, median of 9 edits of the library):
+
+- rebuilding all tests after an edit: 1,493 → 1,343 ms
+- folder: 629 → 550 MB
+- `insta` snapshots need the new module path in their names: `check_cli__x.snap` → `it__check_cli__x.snap`
+- all tests now share 1 process: tests that change the environment or current folder may disturb others
+
 ## Settings, own folder per project
 
 | | amh | mdbook_ls | TeamTypeV |
