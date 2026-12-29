@@ -71,6 +71,7 @@ assumls, 8 programs into 1, same 35 tests pass (2026-12-29, Rust 1.101.0, 4 core
 - rebuilding all tests after an edit: 1,493 → 1,343 ms
 - folder: 629 → 550 MB
 - `insta` snapshots need the new module path in their names: `check_cli__x.snap` → `it__check_cli__x.snap`
+- move the files of the current main, not of an older copy, and compare the number of tests with main before pushing: our first try dropped 3 new tests, and all that was left passed
 - all tests now share 1 process: tests that change the environment or current folder may disturb others
 
 ## Settings, own folder per project
