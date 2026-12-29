@@ -13,7 +13,7 @@ The work is organized around the human's requested feedback loop: edit a file, e
 - [generated plain code against serde](plain-generated-code.md): JSON without generics or traits, and where to put it
 - [field loops](field-loops.md): design for writing a trait once for all structs and enums
 - [related work](related-work.md): what others measured, and how to measure
-- [smaller build folders](build-dir-size.md): share equal libraries between checkouts
+- [smaller build folders](build-dir-size.md): share equal libraries between checkouts, equal versions and features across projects
 - [one cache for all machines](shared-cache.md): share compiled files over a network drive
 - [where to keep build files](where-to-build.md): own disk, memory, network drive or another machine
 - [shared compilation artifacts](artifact-pool.md): determine what can be reused across projects and what must match

@@ -70,6 +70,7 @@ Check date: 2026-12-18. Commit checked: bcfd188. Method: static reading only; no
 - `setup/remote-cargo` (checked 2026-12-23): up to 8 jobs at lowest priority on the other machine, not started when it is busy; small rsync per call; build files there are cleaned like local ones.
 - `experiments/style_cost/pilot`, `main` (checked 2026-12-27): amh and Cargo rebuilt for hours on 16 processors of a reserved server, never on a shared one; all files in memory. A pair of copies takes about 5 minutes for amh, 13 for Cargo.
 - `experiments/plain_json/measure.py` (checked 2026-12-27): 4 processors for 1 to 5 minutes, about 300 MB of files in memory.
+- `experiments/equal_features/run.sh` (checked 2026-12-29): 5 projects, 2 variants, 3 at a time on 4 cores each, lowest priority: 5 minutes, about 15 GB of files in memory; load up to 14.
 - `macro2code` (checked 2026-12-27): its tests build small projects in the temporary folder, 4 processors, under a minute. The tool itself builds the listed macro crates once into a cache, then takes about 2 s.
 
 Before running any experiment: one project and config, limit Cargo jobs, no automated target deletion or repeated trials, set byte and I/O limits, stop on unexpected growth.

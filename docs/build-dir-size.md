@@ -42,7 +42,26 @@ Question: how much space is saved when all our projects use the same library ver
 | all updated | 5,081 MB | 4,119 MB |
 
 - most repeats differ in features or settings, not version: `automerge` keeps 4 variants (123 MB beyond the largest), `syn` 8
-- one variant per library would take 1.4 GB of libraries instead of 2.5, but needs equal features everywhere
+- one variant per library was estimated at 1.4 GB of libraries instead of 2.5; tried below
+
+## Equal library features in all projects: not adopted
+
+A generated crate in each project names the libraries it already builds, with every feature that any of 5 projects uses. Then each library version has 1 variant.
+We tried it for all libraries, and only for those behind macros and build scripts, which are not part of the program (2026-12-29).
+
+| amh, mdbook_ls, TeamTypeV, latex_live_preview, assumls | Folders, equal libraries stored once | Edits against newest versions | Libraries added per project |
+|---|---:|---:|---:|
+| today's versions | 3,233 MB | | |
+| newest versions | 3,128 MB | | |
+| and equal features | 2,854 MB | 1 to 12% slower | 1 to 22 |
+| and equal features behind macros only | about 3,020 MB | no clear change | 0 to 2 |
+
+- all libraries: 9% less space than newest versions alone, but edits got slower in all 5 projects, and speed counts more than space
+- behind macros only: 4% less space. For that, each project would carry a generated list of 13 to 144 libraries, made again for all projects at every update, and a local crate that has to be published before the project can be
+- first builds: 11% faster to 13% slower for all libraries, 1 run each, so uncertain
+- checkouts of the same project share everything already; only different projects gain. Tests were neither counted nor run
+- space for "behind macros only" is computed from distinct file contents, not linked: in that run `shrink` linked much less, also for the unchanged projects. Probably file times, since projects were built at the same time; not looked into
+- Rust 1.101.0, no shared cache, 4 cores with 8 threads, medians of 9 edits in mixed order. Scripts: [unify.py, run.sh](../experiments/equal_features)
 
 ## Libraries without a second copy of their metadata: wait for Cargo 1.103
 
