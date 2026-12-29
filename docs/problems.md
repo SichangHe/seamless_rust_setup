@@ -66,6 +66,7 @@ no tests cover these scripts, so check by hand
   - keep it in bash: `dash` drops variables such as `CARGO_BIN_EXE_my-tool`, and integration tests stop compiling
   - close inherited files in whatever it starts in the background, else a caller's `flock` stays held after Cargo ends
   - start daemons outside the job (`setup/cache-daemon`), else they hold its memory reservation or die with it
+  - never let it change what a library file holds: builds that skip the wrapper use the same files and break ([example](build-dir-size.md))
 - `gc`
   - a build for a named target keeps its lock 1 folder deeper; look for locks there too
   - if in use or age cannot be told, keep the folder

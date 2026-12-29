@@ -1,0 +1,117 @@
+diff --git a/setup/config.toml b/setup/config.toml
+index a549c0d..08eff59 100644
+--- a/setup/config.toml
++++ b/setup/config.toml
+@@ -4,6 +4,8 @@
+ build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"
+ # records build-dir use and deletes build dirs unused for 14 days; see gc
+ rustc-wrapper = "@home@/rustc-wrapper"
++# doc tests, with the libraries that rustc-wrapper makes smaller; see there
++rustdoc = "@home@/rustdoc"
+ 
+ [profile.dev]
+ # panics keep file:line; so do backtraces for our own crates; debuggers lose locals. full debug: CARGO_PROFILE_DEV_DEBUG=2
+diff --git a/setup/install.sh b/setup/install.sh
+index 5c964c1..05e6829 100755
+--- a/setup/install.sh
++++ b/setup/install.sh
+@@ -49,7 +49,7 @@ install_wild() {
+ }
+ 
+ mkdir -p "$home"
+-cp "$here/rustc-wrapper" "$here/gc" "$here/shrink" "$here/shared-cache" "$here/cache-daemon" "$home/"
++cp "$here/rustc-wrapper" "$here/rustdoc" "$here/gc" "$here/shrink" "$here/shared-cache" "$here/cache-daemon" "$home/"
+ wild_cfg="$(install_wild)" || wild_cfg=""
+ { [ -s "$cfg" ] && echo; echo "$begin"; sed "s|@home@|$home|" "$here/config.toml"; [ -z "$wild_cfg" ] || printf '%s\n' "$wild_cfg"; echo "$end"; } >> "$cfg"
+ echo "installed into $cfg (needs Cargo >= 1.91 for build-dir; older Cargo ignores it with a warning)"
+diff --git a/setup/rustc-wrapper b/setup/rustc-wrapper
+index 64a3184..63dfd92 100755
+--- a/setup/rustc-wrapper
++++ b/setup/rustc-wrapper
+@@ -10,14 +10,52 @@ build="${CARGO_HOME:-$HOME/.cargo}/build/"
+ stamp=
+ prev=
+ public=
++library=
++emit=
++extra=()
+ for a in "$@"; do
+-    case "$a" in */registry/src/*.rs) public=1 ;; esac
++    case "$a" in
++        */registry/src/*.rs) public=1 ;;
++        --emit=*metadata*) case "$a" in *link*) emit=1 ;; esac ;;
++    esac
++    # The library may lack its metadata (see below), so name the file that has it too, as Cargo does under `-Zno-embed-metadata`.
++    if [ "$prev" = --extern ]; then
++        case "$a" in *=*.rlib) m="${a%.rlib}.rmeta"; [ ! -f "${m#*=}" ] || extra+=(--extern "$m") ;; esac
++    elif [ "$prev" = --crate-type ]; then
++        case "$a" in lib|rlib) [ -n "$library" ] || library=1 ;; *) library=0 ;; esac
++    fi
+     if [ "$prev" = --out-dir ]; then
+         case "$a" in "$build"*) rel="${a#"$build"}"; stamp="$home/used/$(echo "$rel" | cut -d/ -f1-2 | tr / _)" ;; esac
+     fi
+     prev=$a
+ done
+ 
++# What this compiler takes to accept `-Zembed-metadata`: `nightly` (nothing), `stable` (RUSTC_BOOTSTRAP) or `no`.
++# Asked once per compiler file; a replaced file is asked again.
++embed_needs() {
++    answer=no
++    id=$(stat -Lc %i.%s.%Z "$1" 2>/dev/null) || return
++    v="$home/used/.embed${1//\//_}"
++    [ -f "$v" ] && read -r known answer <"$v" && [ "$known" = "$id" ] || {
++        answer=no
++        case "$(RUSTC_BOOTSTRAP=1 "$1" -Zhelp 2>/dev/null)" in *embed-metadata=*) answer=stable; ! "$1" -Zhelp >/dev/null 2>&1 || answer=nightly ;; esac
++        mkdir -p "$home/used"; echo "$id $answer" >"$v.$$" && mv "$v.$$" "$v"
++    }
++}
++
++# Libraries hold a copy of their `.rmeta` file; leave it out: smaller build dirs, less to write. The option is experimental, hence RUSTC_BOOTSTRAP,
++# which only this call sees: Cargo and build scripts do not, else some libraries turn on experimental code.
++# `-Zallow-features=` still refuses `#![feature]` in the code, as stable Rust does. Off: SEAMLESS_RUST_EMBED_METADATA=1
++bootstrap=()
++if [ -n "$emit" ] && [ "$library" = 1 ] && [ "${1##*/}" = rustc ] && [ -z "${SEAMLESS_RUST_EMBED_METADATA:-}${RUSTC_BOOTSTRAP:-}" ]; then
++    embed_needs "$1"
++    case "$answer" in
++        stable) extra+=(-Zembed-metadata=no -Zallow-features=); bootstrap=(RUSTC_BOOTSTRAP=1) ;;
++        nightly) extra+=(-Zembed-metadata=no) ;;
++    esac
++fi
++set -- "$@" "${extra[@]}"
++
+ # Whether the shared folder answers. One lookup of a new name (never answered from memory), killed after 1 s; the verdict holds 5 s.
+ # A dead NFS server blocks every access for good, so nothing else here may touch the folder.
+ share_ok() {
+@@ -35,11 +73,11 @@ st=127
+ if [ -n "$public" ] && [ -n "$stamp" ] && [ -f "$home/cache/on" ] && [ -z "${KACHE_DISABLED:-}" ] && share_ok; then
+     "$home/cache-daemon"
+     # umask: the shared files must stay writable for our group and closed to others. Build script runs are not cached: they read the system.
+-    (umask 007; KACHE_CONFIG="$home/cache/config.toml" KACHE_HOST_CONFIG='' KACHE_BUILD_SCRIPT_CACHE=0 exec "$home/cache/bin/kache" "$@")
++    (umask 007; KACHE_CONFIG="$home/cache/config.toml" KACHE_HOST_CONFIG='' KACHE_BUILD_SCRIPT_CACHE=0 exec env "${bootstrap[@]}" "$home/cache/bin/kache" "$@")
+     st=$?
+ fi
+ # not cached, or kache is missing or crashed (a compile error is 1 or 101)
+-[ "$st" -lt 126 ] || { "$@"; st=$?; }
++[ "$st" -lt 126 ] || { env "${bootstrap[@]}" "$@"; st=$?; }
+ if [ -n "$stamp" ]; then
+     mkdir -p "$home/used"
+     # Cargo compiles the packages it was asked for from the workspace folder, others possibly from elsewhere
+diff --git a/setup/rustdoc b/setup/rustdoc
+new file mode 100755
+index 0000000..4937c1f
+--- /dev/null
++++ b/setup/rustdoc
+@@ -0,0 +1,13 @@
++#!/bin/bash
++# Cargo `rustdoc`: runs the real one. Libraries here may lack their metadata (see `rustc-wrapper`), so doc tests must be told the file that has it too.
++prev=
++extra=()
++for a in "$@"; do
++    if [ "$prev" = --extern ]; then
++        case "$a" in *=*.rlib) m="${a%.rlib}.rmeta"; [ ! -f "${m#*=}" ] || extra+=(--extern "$m") ;; esac
++    fi
++    prev=$a
++done
++real="${CARGO:+${CARGO%/*}/rustdoc}"
++[ -x "$real" ] || real=rustdoc
++exec "$real" "$@" "${extra[@]}"

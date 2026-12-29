@@ -44,6 +44,25 @@ The first version was run on real folders before the second problem was known. I
 - most repeats differ in features or settings, not version: `automerge` keeps 4 variants (123 MB beyond the largest), `syn` 8
 - one variant per library would take 1.4 GB of libraries instead of 2.5, but needs equal features everywhere
 
+## Libraries without a second copy of their metadata: wait for Cargo 1.103
+
+A library is 2 files, and the bigger one (`.rlib`) holds a full copy of the other (`.rmeta`). Cargo 1.103 (nightly of 2026-12-25) leaves that copy out by itself, on stable Rust probably from about March 2027.
+We tried to have it earlier, through our compiler wrapper, and withdrew it before installing it anywhere (2026-12-29).
+
+| | First build, s | Folder, MB | Median of 9 edits, ms |
+|---|---:|---:|---:|
+| amh | 29.1 → 24.0 | 512 → 423 | 1,845 → 1,873 |
+| TeamTypeV | 58.1 → 53.6 | 1,401 → 1,153 | 4,151 → 4,055 |
+| mdbook_ls | 29.2 → 26.7 | 814 → 660 | 1,789 → 1,859 |
+| assumls | 23.4 → 23.3 | 389 → 326 | 1,099 → 1,108 |
+| latex_live_preview | 17.0 → 17.6 | 249 → 210 | 439 → 431 |
+
+- gain: folders 15 to 19% smaller here; first builds 17% faster to 3% slower, 1 run each and the old way always first, so uncertain; no gain for small edits
+- why not in the wrapper: Cargo does not know that the copy is missing. A build in the same folder that skips our wrapper, as with `RUSTC_WRAPPER=` or a tool with a wrapper of its own, then fails: `only metadata stub found for rlib dependency`
+- the wrapper also gave the option to Cargo 1.103, which passes it already, and rustc refuses both together
+- before we move to 1.103: check that kache and `shrink` handle these libraries
+- Rust 1.101.0, no shared cache, 4 cores with 8 threads. Script and the withdrawn change: [project.sh, wrapper.patch](../experiments/embed_metadata)
+
 ## Settings, own folder per project
 
 | | amh | mdbook_ls | TeamTypeV |
@@ -56,7 +75,7 @@ The first version was run on real folders before the second problem was known. I
 
 - time: first build, no cache, 8 jobs, one run each
 - 1.101.0: the tests of 8 of our projects pass (2026-12-27)
-- `-Zembed-metadata=no` is experimental. On stable Rust it needs `RUSTC_BOOTSTRAP=1`, which also makes some libraries turn on experimental code. Built only, no tests run
+- `-Zembed-metadata=no` is experimental. On stable Rust it needs `RUSTC_BOOTSTRAP=1`, which also makes some libraries turn on experimental code. We wait for Cargo 1.103, see above
 - optimized libraries: small edits 9-20% faster in amh and TeamTypeV, no clear change in mdbook_ls; first builds up to 2.7 times slower
 - 2026-12-26; scripts: [settings.sh, versions.sh](../experiments/go_match)
 
