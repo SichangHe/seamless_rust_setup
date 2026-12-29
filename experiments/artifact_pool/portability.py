@@ -1,4 +1,4 @@
-# 🧑 "Pooling compilation artifacts of public crates globally and reusing them."
+# Goal: compile public crates once and reuse them everywhere.
 """Probe sccache reuse across registry roots and rustflags on one machine.
 
 Usage: `python3 portability.py NEW_WORK_DIR`. Requires Cargo, rustc, sccache,

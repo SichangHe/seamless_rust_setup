@@ -1,6 +1,6 @@
 //! What must never go wrong, proven by Verus: `verus --crate-type=lib src/proven.rs`.
 //!
-//! 🧑 "the tool should also be written in Verus"
+//! Written in Verus, so that what is proven is the code that runs.
 //!
 //! Promises:
 //! - [`decide`]: generating keeps every line of yours, in order, and the kind of line ends; only

@@ -1,8 +1,7 @@
 # Rust hot reload
 (authored by agents unless marked 🧑)
 
-- 🧑 goal: "code hot reloading ... loading and running dylib or something at run time to dynamically run code"
-  - source: [human request](../HUMAN_REQUEST.md)
+- goal: replace code in a running program, for example by loading a dynamic library
 - working prototype: change function bodies while the runner retains its state
   - interactive use from the repository root: `bash experiments/hot_reload/run.sh`
     - edit the body of `step` in `experiments/hot_reload/hotlib/lib/src/lib.rs`

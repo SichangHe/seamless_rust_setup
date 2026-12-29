@@ -2,7 +2,7 @@ use std::error::Error;
 use std::fs::File;
 use std::io::{self, BufRead};
 
-// 🧑 "Try to make Rust a good scripting target"
+// Rust as a scripting language: a template to copy.
 fn main() -> Result<(), Box<dyn Error>> {
     let paths: Vec<_> = std::env::args_os().skip(1).collect();
     if paths.is_empty() {

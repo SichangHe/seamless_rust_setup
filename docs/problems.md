@@ -23,7 +23,7 @@ find your symptom, or read the section for what you are about to do. Only what c
 - wrong program runs, no error
   - 2 checkouts share 1 build folder; give each its own, as `setup/config.toml` does ([start here](start-here.md))
 - `Permission denied` from Cargo in a read-only source copy
-  - set `CARGO_TARGET_DIR` to a writable folder ([replays](vl-feedback.md))
+  - set `CARGO_TARGET_DIR` to a writable folder
 
 ## Building on a server or another machine
 
@@ -60,7 +60,6 @@ no tests cover these scripts, so check by hand
   - `remote-cargo` is copied the same way to a folder on `PATH`
 - rerunning `setup/install.sh` uninstalls first: usage times, logs and the local cache are lost, and builds running meanwhile miss their compiler wrapper
   - only for a new wild or changed `config.toml`, while nothing builds there
-  - which machines: private notes, named at the end of this page
   - is a copy old? `cmp setup/gc ~/.cargo/seamless_rust_setup/gc`
 - `rustc-wrapper`
   - keep it in bash: `dash` drops variables such as `CARGO_BIN_EXE_my-tool`, and integration tests stop compiling
@@ -80,4 +79,4 @@ no tests cover these scripts, so check by hand
 
 - this repository is public: before each push, search the diff for names of private projects, machines, users and paths
   - names of private projects got in twice, through measurements and design notes
-- names and state of our own machines: private notes `work_logs/reports/rust-operating-notes-*.md` in the home folder of our main machine
+- names and state of our own machines do not belong in this repository

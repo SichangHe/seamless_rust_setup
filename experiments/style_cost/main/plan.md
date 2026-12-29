@@ -48,6 +48,6 @@ Design: [style experiment](../../../docs/style-experiment.md). No pilot data ent
 - 2026-12-27 10:15 UTC, during Cargo pair 1, before any Cargo edit result: its binary has `test = false`, so
   an edit under `src/bin` makes `cargo test --no-run` build nothing. Cargo's 20 functions were drawn again
   (same seed) from the library only. amh is unaffected
-- 2026-12-27, before any change was looked at: the server's reservation ended at 13:58 UTC, during pair 11, and its folder
+- 2026-12-27, before any change was looked at: the server became unavailable during pair 11, and its folder
   was wiped with it. Pairs 1 to 10 of both programs were saved, pairs measured after them lost. The folder was set up again at the same path from
-  the same archive, compiler and scripts, and the run continues with pair 11 since 14:57 UTC under a second reservation
+  the same archive, compiler and scripts, and the run continued with pair 11 about 1 hour later

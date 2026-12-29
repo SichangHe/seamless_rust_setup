@@ -5,7 +5,7 @@ pub use types::State;
 
 #[no_mangle]
 pub fn step(state: &mut State) -> String {
-    // 🧑 "code hot reloading ... loading and running dylib ... at run time".
+    // Hot reload: this function lives in a dynamic library that the runner loads.
     // Edit the body below and the runner picks it up without restarting.
     state.count += 1;
     format!("v1: count={}", state.count)

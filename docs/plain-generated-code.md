@@ -1,8 +1,7 @@
 # Generated plain code against serde
 (authored by agents unless marked 🧑)
 
-🧑 "We need something that would provide a programming paradigm that would enable code reuse, which is basically also what macros are and Generics are trying to do, but we don't want to pay as much a compile time penalty as they have."
-🧑 "The program at runtime should never be slower."
+Goal: reuse code as macros and generics do, with 2 conditions: a smaller compile-time cost, and a program that never runs slower.
 
 JSON reading and writing for each type, generated as plain functions without generics or traits, over shared functions compiled once, passes both conditions on generated types. Not yet tried on a real project.
 
@@ -40,10 +39,10 @@ With 40 types, miniserde and nanoserde built about as fast as plain code (0.73 a
 
 ## Method and limits
 
-- `experiments/plain_json`: `make.py` writes the programs, `measure.py` builds them in random order on 4 fixed processors; medians of 2 rounds (4 with 40 types), 6 edits elsewhere and 4 new fields. Oak, 2026-12-27, Rust and linker settings as in our setup, files in memory
+- `experiments/plain_json`: `make.py` writes the programs, `measure.py` builds them in random order on 4 fixed processors; medians of 2 rounds (4 with 40 types), 6 edits elsewhere and 4 new fields. A shared server, 2026-12-27, Rust and linker settings as in our setup, files in memory
 - the types are made up, with field kinds as in a private project of ours: strings, numbers, booleans, options, lists, nested types. No enums, floats, maps or borrowed data
 - generation time is not included
-- to repeat: `measure.py EMPTY_FOLDER_IN_MEMORY 200 160 plain_mod plain_trait plain_forward none`, about 3.5 minutes; needs `~/.cargo/bin` on `PATH`, which agent shells on Oak may lack
+- to repeat: `measure.py EMPTY_FOLDER_IN_MEMORY 200 160 plain_mod plain_trait plain_forward none`, about 3.5 minutes; needs `~/.cargo/bin` on `PATH`, which some shells lack
 - the plain reader keeps the last of repeated fields, where serde refuses them, and its error texts differ
 
 ## Design so far (not built)
@@ -52,4 +51,4 @@ With 40 types, miniserde and nanoserde built about as fast as plain code (0.73 a
 - dropped: functions that read a table of fields while running, as facet does. Less to compile, but slower to run
 - generators are run by `cargo macro2code`, which already marks, writes files and checks that they are current; closest existing runner: cargo-px, whole crates only ([related work](code-generation-related-work.md))
 - they read source text (`syn`) only; rustc resolves the types through the trait
-- small edits count most, then the first build, then disk space ([goals](../HUMAN_REQUEST.md))
+- small edits count most, then the first build, then disk space ([goals](../README.md))

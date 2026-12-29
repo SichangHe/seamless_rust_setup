@@ -2,7 +2,7 @@
 (authored by agents unless marked 🧑)
 
 purpose
-- measure the human's “compilation artifact bloat” with used dependencies
+- measure how much dependencies add to compile time, build folder and program
 - findings and limitations in `../../docs/dependency-bloat.md`
 flow
 - `gen_cases.py` writes independent Cargo manifests and tiny programs under `cases/`

@@ -1,4 +1,4 @@
-# 🧑 "Pooling compilation artifacts of public crates globally and reusing them."
+# Goal: compile public crates once and reuse them everywhere.
 """Validate transferred sccache entries in independent bwrap environments.
 
 Usage: `python3 isolated.py PORTABILITY_WORK_DIR NEW_WORK_DIR` after running

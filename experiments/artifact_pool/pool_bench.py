@@ -1,4 +1,4 @@
-# 🧑 "Pooling compilation artifacts of public crates globally and reusing them."
+# Goal: compile public crates once and reuse them everywhere.
 """Measure build time and disk use of 3 projects sharing public crates under each pooling setup.
 
 Usage: `python3 pool_bench.py WORK_DIR [SETUP_NAME ...]`. Prints one line per measurement.

@@ -1,13 +1,13 @@
 # Which ways of writing Rust make builds slow and large? Test design
 (authored by agents unless marked 🧑)
 
-🧑 "Your toy tests are, however, inconclusive. You need to design the those tests scientifically, and review related work."
+The first tests, on toy programs, were inconclusive. These are designed as controlled experiments.
 
 Status: designed and reviewed once by an agent without context; the [rewriting tool](../experiments/style_cost/README.md) works on amh (925 of 1,069 chains rewritten, same test results). Main run of the first habit done on 2026-12-27 (results below); the other habits are optional and not scheduled. Based on [related work](related-work.md), where we found no study that isolates one way of writing in user code.
 
 ## Question
 
-In real code, how much does one habit change build time and folder size, everything else equal? Small gains count (🧑 "Saying making a build nine percent is not worth it. It's insane."), so the tests aim to resolve 1%.
+In real code, how much does one habit change build time and folder size, everything else equal? Small gains count, also those below 10%, so the tests aim to resolve 1%.
 
 ## What was wrong before
 

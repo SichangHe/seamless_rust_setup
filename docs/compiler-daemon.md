@@ -1,25 +1,24 @@
 # Compiler daemon, interpreter, hot patching: what could they save?
 (authored by agents unless marked 🧑)
 
-🧑 "the first time you run a normal command. It looks normal, but it's actually just connecting to a demon, and the demon would remember some state"
-🧑 "ideally, we would have some extremely fast compilation for Rust that would be like. Interpreter, perhaps, or JIT."
+Two ideas: a daemon behind the ordinary commands that remembers compiler state between runs, and an interpreter or JIT compiler that starts programs very fast.
 
 Verdict: build none of them ourselves. A daemon and an interpreter each have a limit well below 2x on our projects, and Rust developers are building the daemon.
-Small projects are fast already (mdlp: under 0.5 s after an edit), but that does not show that splitting a large crate helps: for amh, the split we tried gained [about 7%](slow-and-large.md).
+Small projects are fast already (one small project: under 0.5 s after an edit), but that does not show that splitting a large crate helps: for amh, the split we tried gained [about 7%](slow-and-large.md).
 
 ## Limits, measured on our projects
 
 Edit: one line inside a used function. Wall time follows the compiler's main thread; "sure" counts only moments when no other thread worked.
 
-| What could go away | mdlp, 0.47 s | amh, 2.7 s | TeamTypeV library, 3.2 s |
+| What could go away | small project, 0.47 s | amh, 2.7 s | TeamTypeV library, 3.2 s |
 |---|---:|---:|---:|
 | loading and saving results (a daemon that keeps them in memory) | 8-14% | 6-21% | 6-12% |
 | also reading the source and library information again (ideal daemon) | 15-23% | 24-38% | 27-34% |
 
 - low number: sure; high number: if all other work moved up to fill the gap
-- the same limit for an interpreter, from checking only against building the tests: mdlp 0.33 to 0.23 s, amh 3.0 to 1.75 s, TeamTypeV 5.3 to 2.9 s; so 31-46%, before it runs anything
+- the same limit for an interpreter, from checking only against building the tests: small project 0.33 to 0.23 s, amh 3.0 to 1.75 s, TeamTypeV 5.3 to 2.9 s; so 31-46%, before it runs anything
 - compiler memory at its peak in one edit: amh 720 MB, TeamTypeV 760 MB; how much of that a daemon must keep is unknown
-- one compile's profile per number, the 3 profiles of each project agree within 10% for the large parts except mdlp (20%)
+- one compile's profile per number, the 3 profiles of each project agree within 10% for the large parts except the small project (20%)
 
 ## The daemon proposed for Rust
 

@@ -1,8 +1,7 @@
 # File-based interactive Rust
 (authored by agents unless marked 🧑)
 
-- 🧑 goal: "much better interactive use by editing and loading a file or files instead of doing it REPL style and optimized for agents"
-  - source: [human request](../HUMAN_REQUEST.md)
+- goal: interactive use by editing and loading files instead of typing into a REPL, suited to agents
 - result: existing state can be inspected and mutated with Rust source files
   - reproduction: `bash experiments/interactive/smoke.sh` from repository root
   - measured 2026-10-06 on x86_64 Linux, rustc 1.97.1, warm dependencies

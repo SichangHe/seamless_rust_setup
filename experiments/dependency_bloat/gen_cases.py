@@ -11,9 +11,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CASES_DIR = HERE / "cases"
 
-# 🧑 "fork large dependencies that we only use very small portions of (see
-# ones used in my shame crate, ... time crate smaller than chrono ... tokio
-# always bloats the binary so much"
+# Large dependencies of which programs use little (those of the shame crate, chrono, tokio),
+# next to smaller alternatives.
 # name -> (dependency lines for `[dependencies]`, body of `fn main()`)
 CASES: dict[str, tuple[str, str]] = {
     "hello": ("", 'println!("hello {}", std::env::args().count());'),

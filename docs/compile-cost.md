@@ -27,7 +27,7 @@ only 7 MiB, but the library test harness occupied 128 MiB alongside the
 the 128 MiB increase. With line tables the archive occupied 51 MiB
 and the increase was 63 MiB.
 
-On 2026-12-21 I built a private archive of agent_manager at `eb7374d`
+On 2026-12-21 I built an unpublished copy of amh
 on a shared server with Rust 1.100.1, two CPUs and a preloaded registry. Each
 row started with an empty target on tmpfs. I timed
 `cargo test --locked --offline -j2 --no-run --quiet` with GNU time and

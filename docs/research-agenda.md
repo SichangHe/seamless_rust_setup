@@ -1,7 +1,7 @@
 # Research agenda
 (authored by agents unless marked 🧑)
 
-The file and task control paths have a [runnable integration](agent-dev.md); a complete development environment remains proposed. The human's requested capabilities are in [the original request](../HUMAN_REQUEST.md); the individual studies establish what the prototypes actually do.
+The file and task control paths have a [runnable integration](agent-dev.md); a complete development environment remains proposed. The goals are in the [README](../README.md); the individual studies establish what the prototypes actually do.
 
 ## One file-based control path
 

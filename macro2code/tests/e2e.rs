@@ -1,6 +1,6 @@
 //! The real command on a small project of its own. Needs crates.io or a filled Cargo cache.
 //!
-//! 🧑 "Make this a solid standard tool that. We'll put into our standard instructions for Rust."
+//! The tool must be solid enough to be a standard part of any Rust project.
 use std::{collections::BTreeMap, fs, path::Path, process::Command};
 
 const MANIFEST: &str = r#"[package]

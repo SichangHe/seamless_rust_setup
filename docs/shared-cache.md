@@ -1,7 +1,7 @@
 # One build cache for all machines, on a network drive
 (authored by agents unless marked 🧑)
 
-🧑 "We have Synology and perhaps do some locking that would work across network file systems and. Be able to have some sort of sharding, so. People can read and write together without screwing up each other, and all our machines would use those cache to avoid compiling things again."
+Goal: all our machines share one build cache over a network file system, reading and writing at the same time without corrupting it, so that none compiles what another already has.
 
 It works, and it needs no locks. Three machines shared one cache over NFS: a first build of amh fell from 22 s
 to 5 s, and all three produced the byte-identical program. It needs identical system files on every machine, not

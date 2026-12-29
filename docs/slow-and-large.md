@@ -1,8 +1,7 @@
 # Why our Rust projects compile slowly and fill the disk
 (authored by agents unless marked 🧑)
 
-🧑 "Explore what makes our Rust projects compile slow. I've been hinted that. It is dependencies that are large, and things like procedural macros."
-🧑 "Another thing is the compilation artifact directory being too large. I would also like to find out why."
+Questions: why do our Rust projects compile slowly, and why are their build folders so large? First suspects: large dependencies and procedural macros.
 
 Dependencies are the cost of a first build: 87% or more of compile time in all 5 projects.
 After a small edit, our own crate's generic code, macros and linking are what is left.
@@ -56,7 +55,6 @@ All on private copies.
 
 ### Erase types where a library nests them
 
-- 🧑 "Use dynamic objects, or perhaps just actors, instead of. Monomorphization"
 - `warp` gives each route a type that contains all earlier routes; we boxed the 6 routes behind one response type
 - full compile 8.2 to 5.8 s, small edit 1.4 to 1.1 s, 13 lines added or changed
 - 21 requests over 7 paths returned the same responses, and both websockets still connect
@@ -65,7 +63,6 @@ All on private copies.
 
 ### Drop macros that pull in a second copy of a library
 
-- 🧑 "get rid of procedural macros"
 - crawler's `sqlx::query!` runs inside the compiler, so the Postgres driver and Tokio get compiled twice
 - its default build does not use the macro at all; one optional tool does, in 5 places
 - turning those 5 into `sqlx::query` compiles, but we did not run it against a database
@@ -80,7 +77,7 @@ All on private copies.
 
 ### Vendoring has a catch
 
-- 🧑 "vendor only the code extracted from dependencies that we need"
+- vendoring: copy only the code we need out of a dependency into the project
 - Cargo treats vendored code as ours and keeps incremental caches for it
 - `[profile.dev.package.NAME] incremental = false` turns that off; `debug = false` there should drop their debug information too (not tried)
 
@@ -108,7 +105,7 @@ faster linker and the build directory move.
 
 ## How much debug information to keep
 
-🧑 "Let's only keep what we actually use or may use."
+Goal: keep only the debug information we use or may use.
 
 We use backtraces, and found no debugger use. Sizes in MiB, edits as the median of 3 rebuilds.
 

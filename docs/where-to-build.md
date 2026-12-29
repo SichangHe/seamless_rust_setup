@@ -1,7 +1,7 @@
 # Where to keep build files when the disk is full
 (authored by agents unless marked 🧑)
 
-🧑 "Why so big? ... Get down to <10GB"
+Goal: keep build files below 10 GB on a machine with little free disk space.
 
 Another machine's own disk is best: full builds and edits are at least as fast as at home, copying the sources included.
 A network drive is far too slow for build files, but fine for compilers.

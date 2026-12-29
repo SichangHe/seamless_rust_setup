@@ -1,7 +1,7 @@
 //! `cargo macro2code`: write what third-party derives generate into the project.
 //!
-//! 🧑 "I asked for some code generation like Go and Dart has. To replace yes procedural macros and
-//! other macros. We don't really need to read the code generated."
+//! Code generation in the manner of Go and Dart, in place of procedural and other macros. The
+//! generated code is not meant to be read.
 //!
 //! - [`project`]: what `cargo metadata` says: members and their `cfg(macro2code)` dependencies
 //! - [`source`]: find what is marked, place `include!` lines, assemble generated files

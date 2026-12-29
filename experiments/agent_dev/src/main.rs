@@ -10,7 +10,7 @@ use std::{
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const DEADLINE: Duration = Duration::from_secs(30);
 
-// 🧑 "build one integrated runnable experiment ... reusing those crates"
+// One program that combines the crates of the other experiments.
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let mode = args
@@ -156,7 +156,7 @@ fn smoke(dir: &Path) -> Result<()> {
 }
 
 /// Exercise fresh source edits and retained state in one running host.
-// 🧑 "I want instant compilation after initial cold start"
+// Goal: instant compilation after the first cold start.
 fn bench(dir: &Path) -> Result<()> {
     wait_until(|| dir.join("req").is_dir())?;
     let mut elapsed_ms = Vec::new();

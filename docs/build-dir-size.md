@@ -1,7 +1,7 @@
 # Smaller build folders for many checkouts
 (authored by agents unless marked 🧑)
 
-🧑 "we should be able to share. Dependency library compilation artifacts and cut that down, drastically."
+Goal: build folders share compiled libraries instead of each keeping its own.
 
 `setup/shrink`, run by the cleaner every 6 hours, cut the build files of a server from 44 to about 25 GB (74 build folders, 2026-12-26):
 
@@ -32,7 +32,7 @@ The first version was run on real folders before the second problem was known. I
 
 ## Matching library versions: 4%
 
-🧑 "We need to somehow try to synchronize the library versions we use."
+Question: how much space is saved when all our projects use the same library versions?
 
 5 of our projects, built with today's versions and with all of them updated to the newest, then linked by `shrink`:
 

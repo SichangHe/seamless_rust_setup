@@ -1,7 +1,6 @@
 //! `top` and `kill` for Tokio tasks, served as plain text over a Unix socket.
 //! Design: `docs/task-monitor.md`.
-// 🧑 "Erlang-style shell attachment and process monitoring and killing (async tasks)" ...
-// "monitor asynchronous tasks like `top` does but for agents"
+// Attach to a running program, list its asynchronous tasks, and stop them.
 use std::{
     collections::BTreeMap,
     fmt::Write as _,
@@ -81,7 +80,7 @@ impl Monitor {
         let registry = monitor.registry.clone();
         thread::Builder::new()
             .name("taskmon-files".into())
-            // 🧑 "Handle errors per entry ... keep serving" ... "ensure a failed reply write does not cause a `kill` command to be re-executed"
+            // Keep serving when one entry fails; a failed reply write must not run a `kill` command again.
             .spawn(move || loop {
                 let entries = match fs::read_dir(&req) {
                     Ok(entries) => entries,

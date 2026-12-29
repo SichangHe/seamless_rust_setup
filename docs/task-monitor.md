@@ -1,7 +1,7 @@
 # Task attachment and cancellation
 (authored by agents unless marked 🧑)
 
-🧑 Goal: “Erlang-style shell attachment and process monitoring and killing (async tasks)” and “monitor asynchronous tasks like `top` does but for agents”.
+Goal: attach to a running program, list its asynchronous tasks as `top` lists processes, and stop them, in a form that suits agents.
 
 ## Working experiment
 

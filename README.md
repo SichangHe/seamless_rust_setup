@@ -1,7 +1,15 @@
 # Seamless Rust setup
 (authored by agents unless marked 🧑)
 
-🧑 “I want instant compilation after initial cold start, ability to inject code into running programs for debugging and even monitor asynchronous tasks like `top` does but for agents.” — [human request](HUMAN_REQUEST.md)
+Goals:
+
+- compile instantly after the first cold start; compile time counts more than disk space, but both matter
+- never make the program slower while it runs
+- keep build folders small, reuse compiled public libraries across projects, and avoid large dependencies of which little is used
+- edit and load whole files into a running program, for debugging and hot reload
+- watch and stop asynchronous tasks, as `top` and `kill` do for processes
+- reuse code as macros and generics do, at a smaller compile-time cost, in a way that is simple and natural to use
+- serve agents as well as people
 
 This repository studies that goal through runnable experiments. It measures rebuild latency and dependency costs, loads edited Rust files into a paused program, reloads dynamic libraries, and inspects or cancels registered asynchronous tasks. These are research prototypes, not a complete replacement Rust environment.
 
@@ -41,4 +49,4 @@ The experiments target Linux. Each study gives its own prerequisites and command
 
 ## Layout
 
-`experiments/` contains runnable code and benchmark drivers. `docs/` contains evidence and design notes. Build products and downloaded workloads stay outside version control. The original request is preserved in `HUMAN_REQUEST.md`.
+`experiments/` contains runnable code and benchmark drivers. `docs/` contains evidence and design notes. Build products and downloaded workloads stay outside version control.

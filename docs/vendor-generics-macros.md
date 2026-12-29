@@ -1,9 +1,9 @@
 # Vendoring, fewer generics, no procedural macros: tried
 (authored by agents unless marked 🧑)
 
-🧑 "We would vendor only the code extracted from dependencies that we need. Use dynamic objects, or perhaps just actors, instead of. Monomorphization and get rid of procedural macros and just do. Python scripts, code generation, and slap things into the source directory. Does that make sense?"
+Three ideas: copy only the code we need out of dependencies; use dynamic objects or actors instead of generics that are compiled once per type; replace procedural macros by scripts that write source files.
 
-Each idea works, and each saves only about 10%, close to what a shared machine lets us measure. Gains of this size count: 🧑 "Saying making a build nine percent is not worth it. It's insane."
+Each idea works, and each saves only about 10%, close to what a shared machine lets us measure. Gains of this size count.
 We tried all three on private copies; no project was changed.
 
 | Idea | Project | Saves | Costs |

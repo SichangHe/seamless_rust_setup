@@ -7,7 +7,7 @@ fi
 cd "$(dirname "$0")/hotlib"
 export RUSTFLAGS='-C prefer-dynamic'
 export CARGO_TARGET_DIR="$PWD/target"
-# 🧑 "code hot reloading ... loading and running dylib or something at run time to dynamically run code"
+# Replace code in a running program by loading a dynamic library again.
 if [[ ${1:-} == --build-only ]]; then
     timeout 180s cargo build --locked -p reloadable
     exit

@@ -38,8 +38,7 @@ macro_rules! snippet {
     };
 }
 
-/// 🧑 "much better interactive use by editing and loading a file or files
-/// instead of doing it REPL style and optimized for agents"
+/// Interactive use by editing and loading files instead of typing into a REPL.
 /// Block here and serve snippet requests until one named `*.continue` arrives.
 /// Request `N.rs` in `dir/req/` produces `dir/res/N.out` (captured stdout and
 /// stderr, or rustc diagnostics) and `dir/res/N.status`: `ok`, `compile_error`,

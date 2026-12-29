@@ -1,11 +1,9 @@
 # Can Rust builds match Go's?
 (authored by agents unless marked 🧑)
 
-🧑 "Your toy tests are, however, inconclusive."
-
 The comparison of code styles below rests on 1 generated program. In 2 real programs, loops instead of iterator chains made the build folder only 4 to 7% smaller ([results](style-experiment.md)).
 
-🧑 "Basically, we want to be able to match. Say goes. Go. Um, output, in terms of compilation speed and size"
+Goal: match Go in compilation speed and output size.
 
 Yes, when the Rust is written plainly: a generated program of 200 modules builds about as fast as in Go, and faster when split into crates. Written the usual way, it does not.
 
@@ -26,7 +24,7 @@ Yes, when the Rust is written plainly: a generated program of 200 modules builds
 
 ## HTTP server with its libraries already compiled; dynamic linking
 
-🧑 "Do we still build slower with the deps already compiled with HTTP server? Dynamic linking?"
+Question: is a build still slower when the HTTP server's libraries are already compiled, and does dynamic linking help?
 
 Yes, a little. An edit takes 0.2 s longer than in the plain program: 0.06 s in the linker, the rest in the compiler. Dynamic linking takes back 0.1 s and does not shrink the build folder.
 

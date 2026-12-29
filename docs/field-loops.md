@@ -90,7 +90,7 @@ impl<E: Enum> Show for E {
 - keep long code that is equal for all types in ordinary functions and call them: it is then compiled once
 
 ## Reasons
-- 🧑 "a programming paradigm that would enable code reuse [...] but we don't want to pay as much a compile time penalty"; 🧑 "Being natural to do the right thing"
+- goal: reuse code as macros and generics do, at a smaller compile-time cost, with the right choice being the natural one
 - ordinary trait and `derive`, because Rust users and agents know them. Only the loop is new
 - the compiler finds the implementation for each field's type, so the tool needs neither types nor our own rules for lists and options
 - each generated trait method only calls a plain function in a child module. Measured on 160 types: an edit elsewhere takes 0.51 s, against 1.15 s with the code directly in the trait methods and 0.48 s without traits; same running speed ([measurements](plain-generated-code.md))

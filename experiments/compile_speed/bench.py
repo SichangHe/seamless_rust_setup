@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 🧑 "I want instant compilation after initial cold start"
+# Goal: instant compilation after the first cold start.
 """Time rebuild-after-edit for each workload under each build config.
 
 Usage: `./bench.py [CONFIG...] > results/NAME.tsv`; no argument runs every config.
