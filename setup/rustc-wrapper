@@ -6,7 +6,7 @@
 # With the shared cache on (`cache/on` exists, see `shared-cache`), crates from Cargo's registry are compiled through kache, if their output goes
 # to our hashed build dir. Our own crates never are: kache turns off incremental compilation, and entries must not name private projects.
 home="$(dirname "$0")"
-build="${CARGO_HOME:-$HOME/.cargo}/build/"
+build="$(dirname "$home")/build/"
 stamp=
 prev=
 public=

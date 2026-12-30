@@ -65,7 +65,8 @@ gc_keeps() {
     find "$b" "$home/used" ! -path '*recent*' -exec touch -d '-20 days' {} +
     chmod 000 "$b/unknown/closed"; touch "$home/shrink.last"
     exec 7>>"$b/locked/debug/.cargo-build-lock" 8>>"$b/locked_target/x86/debug/.cargo-build-lock"; flock 7; flock 8
-    "$home/gc" --now 7>&- 8>&-
+    # a build with another CARGO_HOME can use this setup too, through ~/.cargo/config.toml above its project
+    CARGO_HOME="$PWD/other" "$home/gc" --now 7>&- 8>&-
     left="$(ls "$b" | tr '\n' ' ')"
     [ "$left" = "locked locked_target recent unknown " ] || fail "cleanup kept: $left; expected: locked locked_target recent unknown"
 }
