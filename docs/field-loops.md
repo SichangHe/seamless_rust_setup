@@ -1,5 +1,5 @@
 # Field loops: write a trait once for all structs and enums
-(authored by agents unless marked 🧑) Design, not built yet. This is the draft of the help page; reasons are at the end.
+(authored by agents unless marked 🧑) Part of [`cargo macro2code`](../macro2code/README.md); `cargo macro2code loops` prints this page up to the reasons.
 
 Rust cannot loop over the fields of a type. Here you can, in a trait implementation. `cargo macro2code`
 copies the loop body once per field into plain Rust before you build, so nothing is looked up while the program runs.
@@ -36,6 +36,7 @@ out.push_str("width"); out.push('='); (&self.width).show(out); out.push(' ');
 out.push_str("height"); out.push('='); (&self.height).show(out); out.push(' ');
 ```
 `Struct`, `Enum`, `fields`, `slots`, `variants` and `variant!` need no import or dependency: they are gone after copying.
+Nor does the trait's name in `derive`: it is looked up in the whole crate.
 Trait functions without `self`, such as `fn read(input: &mut Input) -> Result<Self, Error>`, work too, and so does `derive(Read, Show)`.
 Run it again after changing the implementation or a marked type; the build fails if you forget.
 
@@ -49,7 +50,7 @@ Run it again after changing the implementation or a marked type; the build fails
 | `field::Type` | the field's type, as in `<field::Type as Show>::LIMIT` |
 | `field.doc` | its `///` text, `""` if none |
 | `field.option("show", "name")` | `Some("w")` if the field has `#[cfg_attr(macro2code, show(name = "w"))]`, `Some("")` for `show(name)`, else `None`. Any names and texts are allowed; use the trait's name in lowercase first |
-| `if field.has("show", "skip") { .. } else { .. }` | only the branch that applies: the other is not copied, so it need not compile for this field |
+| `if field.has("show", "skip") { .. } else { .. }` | only the branch that applies: the other is not copied, so it need not compile for this field. Likewise the rest of the body after `if field.has("show", "skip") { continue; }` |
 
 `S::NAME`, `S::DOC` and `S::option(..)`, `S::has(..)` are the same for the type itself.
 
@@ -86,7 +87,13 @@ impl<E: Enum> Show for E {
 
 ## Limits
 - names, `doc` and `option` are fixed text, so an `if` on them costs nothing while running. Only an `if` on `has` alone leaves a branch out
-- types with their own generics or lifetimes: not decided yet
+- types with their own generics and lifetimes work; each type parameter must have the trait too. In a trait that borrows from its input, write
+  `impl<'de: 'a, 'a> Read<'de> for &'a str` for the simple types, as serde does
+- implementation and types can be in different files of 1 crate, not in different crates. What the implementation uses must then be visible to the types' file, e.g. `pub(crate)`
+- types inside a function do not work
+- an option that no implementation asks for, such as a misspelled one, is an error
+- a loop over fields must be written as `for field in fields::<S>()`, without `.rev()`, `.enumerate()` and so on; use `field.index`
+- in format texts, write `{}` with `self` or `field.name` after it, not `{self}`
 - keep long code that is equal for all types in ordinary functions and call them: it is then compiled once
 
 ## Reasons
@@ -97,8 +104,11 @@ impl<E: Enum> Show for E {
 - tried on 2026-12-28: 2 new agents, given only this page, each wrote a program they had not seen (settings text; bytes with skipped fields and enums with data). Both used the loops, slots and enums as meant, judged by reading, not compiled (`../experiments/field_loops/by_new_agent_*.rs`). Added since, from what they had to guess or could not express: imports, labels, several traits, `index`, `has`
 - open: texts such as lowercase names are made while running; options are texts only, so a wrong default shows up while running
 
-## For building it (ideas, not tried)
-- the hidden implementation is valid Rust syntax, so `syn` and `rustfmt` can read it. The mark is the existing `derive` mark of macro2code: a derive that names a trait with such an implementation is copied, any other runs its macro
-- 1 local variable per field for `slots`, e.g. `found_width`; each copy a labeled block, so that `continue` becomes leaving the block and `break` leaving an outer one
-- generated trait methods: `#[inline]`, only calling `write_t1(out, self)` and the like in the child module, as `plain_forward` in `experiments/plain_json/make.py` prints
-- not settled: whether `found.build()` costs running time through its panic; types with generics or lifetimes, which the first real project has
+## How it is built (`macro2code/src/loops.rs`)
+- it copies tokens, not the syntax tree, so that it also reaches into calls such as `format!("{}", field.name)`
+- 1 child module per implementation and scope of types. It imports what the implementation's file sees, so its names win over the types' file; field types are named in a module below, which sees the types' file
+- 1 local variable per field for `slots`, e.g. `found_width`; each copy a labeled block, so `continue` leaves the block and `break` the outer one
+- a method stays in the trait implementation, without a function of its own, if it or the type has type parameters, or if it returns a reference
+- the check in generated files covers the implementation too: after editing it without running the tool, the build fails
+- tests: `macro2code/tests/loops.rs`, with the programs in `experiments/field_loops`
+- not settled: whether `found.build()` costs running time through its panic

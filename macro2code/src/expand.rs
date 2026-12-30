@@ -146,7 +146,9 @@ impl<'a> Macros<'a> {
                 .arg(dir.join("Cargo.toml"))
                 // The project's toolchain, though the scratch package is elsewhere.
                 .current_dir(&project.root)
-                .env("CARGO_TARGET_DIR", cache.join("target"))
+                // Finished libraries, linked from the shared build folder: another project's run
+                // would replace them with another version while this one loads them.
+                .env("CARGO_TARGET_DIR", dir.join("target"))
                 .env("CARGO_BUILD_BUILD_DIR", cache.join("target"));
             command
         };

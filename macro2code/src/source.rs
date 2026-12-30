@@ -8,7 +8,7 @@
 //! folder, `file!`, `include_str!` and snapshot paths resolve as before; not ending in `.rs`,
 //! Cargo does not take it for a test or binary of its own.
 use crate::{
-    Change, Changes, expand, print, project,
+    Change, Changes, expand, loops, print, project,
     proven::{Kind, Wording, strip},
     srv::Lines,
 };
@@ -301,6 +301,11 @@ struct Scope {
     names: String,
     in_block: bool,
     marked: Vec<Marked>,
+    /// Imports and field loop implementations of this file or `mod`.
+    uses: Vec<syn::ItemUse>,
+    templates: Vec<Item>,
+    /// Set once the file is known.
+    place: loops::Place,
 }
 
 #[derive(Default)]
@@ -398,6 +403,9 @@ impl Scan {
             names: self.names.join("."),
             in_block,
             marked: Vec::new(),
+            uses: Vec::new(),
+            templates: Vec::new(),
+            place: loops::Place::default(),
         });
         walk(self);
         self.open.pop();
@@ -415,8 +423,16 @@ impl<'ast> Visit<'ast> for Scan {
             if let Some(attrs) = expand::attrs_of(&mut copy) {
                 attrs.retain(|a| !is_gate(a));
             }
+            if loops::template(&copy).is_some()
+                && let Some(&scope) = self.open.last()
+            {
+                self.scopes[scope].templates.push(copy.clone());
+            }
             self.push(Mark::Gated(copy), item);
             return;
+        }
+        if let (Item::Use(item), Some(&scope)) = (item, self.open.last()) {
+            self.scopes[scope].uses.push(item.clone());
         }
         if let Err(why) = self.derived(item) {
             self.fail(item.span(), &why);
@@ -597,10 +613,27 @@ fn with_includes(clean: &str, stem: &str, scopes: &[Scope]) -> String {
     text
 }
 
+/// The macro crates, compiled when the first macro runs: field loops need none.
+struct LazyMacros<'p> {
+    project: &'p project::Project,
+    member: &'p project::Member,
+    loaded: Option<expand::Macros<'p>>,
+}
+
+impl<'p> LazyMacros<'p> {
+    fn get(&mut self) -> Result<&mut expand::Macros<'p>, String> {
+        if self.loaded.is_none() {
+            self.loaded = Some(expand::Macros::load(self.project, self.member)?);
+        }
+        self.loaded.as_mut().ok_or("no macros".to_owned())
+    }
+}
+
 /// One generated file: the gated items at the lines they have in the source, then the derived
 /// impls, then the check that the source of each still is what it was generated from.
 fn generate(
-    macros: &mut expand::Macros,
+    macros: &mut LazyMacros,
+    templates: &[loops::Template],
     source: &str,
     source_name: &str,
     uses: &BTreeMap<String, String>,
@@ -611,12 +644,15 @@ fn generate(
     let mut line = 1;
     let mut impls = String::new();
     let mut checks = String::new();
+    let mut copies: BTreeMap<usize, loops::Module> = BTreeMap::new();
     for Marked { mark, bytes } in scope.marked {
         let start = source[..bytes.start].matches('\n').count() + 1;
         let fail = |why: String| format!("line {start}: {why}");
         match mark {
             // Gated imports only serve the macros.
             Mark::Gated(Item::Use(_)) => {}
+            // Written once per type that names its trait.
+            Mark::Gated(item) if loops::template(&item).is_some() => {}
             Mark::Gated(mut item) => {
                 let attrs = expand::attrs_of(&mut item).ok_or("cannot gate this item")?;
                 // `cfg`s must hold for everything a macro writes, not only what it passes on.
@@ -624,7 +660,7 @@ fn generate(
                     attrs.drain(..).partition(|a| a.path().is_ident("cfg"));
                 *attrs = rest;
                 let input = item.to_token_stream();
-                let out = macros.item(item, uses, lines).map_err(fail)?;
+                let out = macros.get()?.item(item, uses, lines).map_err(fail)?;
                 let file: syn::File = syn::parse2(out).map_err(|e| fail(e.to_string()))?;
                 for item in file.items {
                     print::append(
@@ -636,12 +672,35 @@ fn generate(
                 }
             }
             Mark::Derived {
-                input,
+                mut input,
                 derives,
                 cfgs,
             } => {
+                let mut rest = Vec::new();
+                let mut found = Vec::new();
                 for path in derives {
+                    match loops::find(templates, &path, &input, &scope.place).map_err(fail)? {
+                        Some(one) => found.push(one),
+                        None => rest.push(path),
+                    }
+                }
+                if !found.is_empty() {
+                    if scope.in_block {
+                        return Err(loops::in_block(&input));
+                    }
+                    let used: Vec<_> = found.iter().map(|(_, template)| *template).collect();
+                    loops::check_options(&mut input, &used, !rest.is_empty()).map_err(fail)?;
+                }
+                for (number, template) in found {
+                    copies
+                        .entry(number)
+                        .or_insert_with(|| loops::Module::new(template))
+                        .add(&input, &cfgs)
+                        .map_err(fail)?;
+                }
+                for path in rest {
                     let out = macros
+                        .get()?
                         .derive(&path, input.to_token_stream(), uses, lines, start)
                         .map_err(fail)?;
                     let file: syn::File = syn::parse2(out).map_err(|e| fail(e.to_string()))?;
@@ -664,6 +723,13 @@ fn generate(
              \"`{source_name}` changed at what was line {start}: run `cargo macro2code`\"\n    );\n",
             bytes.start
         ));
+    }
+    for module in copies.into_values() {
+        let module = module.finish(&scope.place);
+        let file: syn::File = syn::parse2(module.clone())
+            .map_err(|e| format!("the copies are not valid Rust: {e}\n{module}"))?;
+        impls.push_str(QUIET);
+        impls.push_str(&prettyplease::unparse(&file));
     }
     let body = format!(
         "\n{impls}{QUIET}#[allow(long_running_const_eval)]\nconst _: () = {{{UNCHANGED}    \
@@ -738,7 +804,13 @@ pub fn plan(
             put(changes, path, None)?;
         }
     }
-    let mut macros = None;
+    let mut macros = LazyMacros {
+        project,
+        member,
+        loaded: None,
+    };
+    let mut files = Vec::new();
+    let mut templates = Vec::new();
     for path in sources {
         if path == check {
             continue;
@@ -753,21 +825,38 @@ pub fn plan(
         };
         let clean = without_includes(&read.replace("\r\n", "\n"));
         let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let folder = path.parent().ok_or("file without folder")?;
         // Twice: generated lines must match the source as it is with its `include!` lines.
         let text = with_includes(&clean, &stem, &scan(&parse(&clean)?).map_err(fail)?);
         let file = parse(&text)?;
-        let uses = uses(&file);
+        let mut scopes = scan(&file).map_err(fail)?;
+        let relative = path.strip_prefix(&member.dir).unwrap_or(&path);
+        for scope in &mut scopes {
+            scope.place = loops::Place::new(relative, &scope.names);
+            for item in &scope.templates {
+                let place = scope.place.clone();
+                templates.extend(loops::Template::new(
+                    item,
+                    relative.display().to_string(),
+                    place,
+                    scope.uses.clone(),
+                ));
+            }
+        }
+        files.push((path, read, text, uses(&file), scopes));
+    }
+    let mut any = false;
+    for (path, read, text, uses, scopes) in files {
+        let fail = |why: String| format!("{}: {why}", path.display());
+        let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let folder = path.parent().ok_or("file without folder")?;
         let lines = Lines::new(text.lines().count() + 1)?;
         let mut used = BTreeMap::new();
-        for scope in scan(&file).map_err(fail)? {
-            if macros.is_none() {
-                macros = Some(expand::Macros::load(project, member)?);
-            }
-            let macros = macros.as_mut().ok_or("no macros")?;
+        for scope in scopes {
+            any = true;
             let target = folder.join(format!("{}.m2c", file_name(&stem, &scope.names, &mut used)));
-            let generated = generate(macros, &text, &name, &uses, &lines, scope).map_err(fail)?;
+            let generated = generate(&mut macros, &templates, &text, &name, &uses, &lines, scope)
+                .map_err(fail)?;
             put(changes, target, Some(generated))?;
         }
         changes.insert(
@@ -779,7 +868,7 @@ pub fn plan(
             },
         );
     }
-    if macros.is_some() {
+    if any {
         if fs::read_to_string(&check).is_ok_and(|text| !text.starts_with(HEADER)) {
             return Err(format!(
                 "{}: not written by this tool; rename it, its place is needed",

@@ -78,3 +78,5 @@ Before running any experiment: one project and config, limit Cargo jobs, no auto
 Third-party review covers only behavior visible in these scripts, not dependency internals or installed binaries.
 
 2026-12-30, `setup/test.sh`: about 3 s and at most 12 small compilations at once, below 300 MB in `$TMPDIR`, deleted at the end.
+
+2026-12-30, `cargo macro2code` tests: all at once 50 s, about 8 processors, 400 MB in `~/.cache/cargo-macro2code`, temporary projects in `$TMPDIR` deleted at the end.

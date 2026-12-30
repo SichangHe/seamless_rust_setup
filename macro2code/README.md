@@ -9,6 +9,8 @@ what `syn` needs (build folder 97->84 MB, first build 5.0->3.9 s);
 [assumls](https://github.com/SichangHe/assumls) lost `clap_derive` and `heck` (391->387 MB, same
 time); [TeamTypeV](https://github.com/SichangHe/TeamTypeV) lost `clap_derive` only. Rebuilds after
 small edits stayed the same, but edits inside `verus!` got slower (3.3 to 4.5 s).
+To write your own instead of a macro crate, use [loops over fields](../docs/field-loops.md): plain Rust, no
+macro crate, no `[dependencies]`.
 ## Mark, and list macro crates, in each package
 ```rust
 #[cfg_attr(macro2code, derive(serde::Serialize), serde(rename_all = "camelCase"))] // a derive

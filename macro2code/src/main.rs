@@ -6,6 +6,7 @@
 //! - [`project`]: what `cargo metadata` says: members and their `cfg(macro2code)` dependencies
 //! - [`source`]: find what is marked, place `include!` lines, assemble generated files
 //! - [`expand`]: the one path every macro takes, recursively
+//! - [`loops`]: copy the project's own field loops for each marked type
 //! - [`srv`]: run a single procedural macro in the toolchain's proc-macro server
 //! - [`print`]: keep each token on its source line
 //! - [`adopt`]: mark ordinary source
@@ -16,6 +17,7 @@
 
 mod adopt;
 mod expand;
+mod loops;
 mod print;
 mod project;
 mod proven;
@@ -49,6 +51,7 @@ Usage: cargo macro2code [COMMAND]
   (none)   generate
   --check  change nothing; fail if any generated file is missing, stale, edited or left over
   adopt    mark existing code
+  loops    explain how to write such code generators yourself, as loops over fields in plain Rust
   --help   show this page
 
 Resources: little CPU and disk, usually under a second. The first run with a set of macro crates
@@ -90,6 +93,11 @@ fn main() -> ExitCode {
         [] => generate(false),
         ["--check"] => generate(true),
         ["adopt"] => adopt::adopt(),
+        ["loops"] => {
+            let page = include_str!("../../docs/field-loops.md");
+            println!("{}", page.split("\n## Reasons").next().unwrap_or(page));
+            Ok(())
+        }
         ["-h" | "--help" | "help"] => {
             println!("{USAGE}");
             Ok(())

@@ -27,9 +27,13 @@ pub struct Demo {
 
 impl Demo {
     pub fn new(name: &str, main: &str) -> Self {
+        Self::with(MANIFEST, name, main)
+    }
+
+    pub fn with(manifest: &str, name: &str, main: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("macro2code-{name}-{}", std::process::id()));
         fs::create_dir_all(dir.join("src")).expect("create");
-        fs::write(dir.join("Cargo.toml"), MANIFEST).expect("write");
+        fs::write(dir.join("Cargo.toml"), manifest).expect("write");
         fs::write(dir.join("src/main.rs"), main).expect("write");
         let demo = Self { dir };
         ok(&demo, "cargo", &["generate-lockfile"]);
