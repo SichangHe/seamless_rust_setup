@@ -3,7 +3,7 @@
 
 Goal: build folders share compiled libraries instead of each keeping its own.
 
-`setup/shrink`, run by the cleaner every 6 hours, cut the build files of a server from 44 to about 25 GB (74 build folders, 2026-12-26):
+`setup/shrink`, run by the cleaner every 6 hours (since 2026-12-30 on 40 build folders per run; the numbers here are from runs on all), cut the build files of a server from 44 to about 25 GB (74 build folders, 2026-12-26):
 
 - equal libraries exist once, hardlinked between the build folders: about 10 GB
 - rustc's incremental data unused for 24 hours is deleted: 8.5 GB. The next build of such a crate is a full one, 10 to 20 s for our crates

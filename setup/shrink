@@ -5,7 +5,10 @@
    At most about 5000 files per run (`SHRINK_DELETIONS`), the rest next time: a first run could otherwise delete thousands of folders at once.
 2. Hardlink equal compiled files between the build dirs of different checkouts.
 
-Builds wait while this runs, so comparing stops after 20 seconds and goes on next time (`SHRINK_SECONDS`).
+A run handles 40 build dirs (`SHRINK_DIRS`): neighbours, from a random start, in the order of the packages they hold, which puts checkouts of one project together.
+Only these are locked and read, since one server had 1098 build dirs with about 50 units each. Of the others, only the package folders are listed.
+
+Builds in them wait while this runs, so comparing stops after 20 seconds and goes on next time (`SHRINK_SECONDS`).
 
 Cargo names each compiled unit `<build dir>/[<target>/]<profile>/build/<package>/<hash>/`. Equal hashes mean the same source, settings and dependencies.
 - only `.rlib` and `.rmeta` files are linked: rustc replaces them, so a rebuild in one checkout leaves the others alone.
@@ -18,7 +21,7 @@ Cargo names each compiled unit `<build dir>/[<target>/]<profile>/build/<package>
   and an older time could hide that from Cargo
 - build dirs that a running Cargo has locked are left out, and the others stay locked meanwhile
 """
-import fcntl, hashlib, json, os, resource, shutil, subprocess, sys, time
+import fcntl, hashlib, json, os, random, resource, shutil, subprocess, sys, time
 from collections import defaultdict
 from pathlib import Path
 
@@ -73,6 +76,13 @@ def in_order(unit, by_print):
             metadata = [m for n, m in theirs.items() if n.endswith(".rmeta")]
             if not theirs or max(metadata if library and metadata else theirs.values()) > max(mine.values()): return False
     return True
+
+def some(roots, most):
+    if len(roots) <= most: return roots
+    def packages(r): return sorted({p.name for g in ("*/build/*/", "*/*/build/*/") for p in r.glob(g)})
+    ring = sorted(roots, key=lambda r: (packages(r), r))
+    start = random.randrange(len(ring))
+    return (ring + ring)[start:start + most]
 
 def lock(root):
     """Cargo's locks of this build dir, or None if a build holds one."""
@@ -145,7 +155,8 @@ def link(changed):
             elif a.st_mtime_ns != b.st_mtime_ns: os.utime(p, ns=(a.st_atime_ns, b.st_mtime_ns))
     return freed
 
-def main(roots):
+def main(every):
+    roots = some(every, int(os.environ.get("SHRINK_DIRS", 40)))
     room = allow_open_files() - 100
     locks = {}
     for r in roots:
@@ -155,6 +166,6 @@ def main(roots):
     old = drop_old_incremental(free, int(os.environ.get("SHRINK_DELETIONS", 5000)))
     units, changed, _ = plan(free, float(os.environ.get("SHRINK_SECONDS", 20)))
     freed = link(changed)
-    print(f"shrink: deleted {old / 1e6:.0f} MB of old incremental data, freed {freed / 1e6:.0f} MB by linking {len(changed)} of {len(units)} units; {len(roots) - len(free)} build dirs in use or beyond the limit of open files")
+    print(f"shrink: deleted {old / 1e6:.0f} MB of old incremental data, freed {freed / 1e6:.0f} MB by linking {len(changed)} of {len(units)} units in {len(roots)} of {len(every)} build dirs; {len(roots) - len(free)} build dirs in use or beyond the limit of open files")
 
 if __name__ == "__main__": main([Path(a).resolve() for a in sys.argv[1:]])

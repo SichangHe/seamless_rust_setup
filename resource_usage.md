@@ -2,6 +2,9 @@
 
 (authored by agents unless marked 🧑)
 
+2026-12-30, `setup/shrink`: 40 build folders per run instead of all. Choosing them lists the package folders of all: 0.3 s for
+1,100 invented ones with 50 packages each, in memory; not measured on a real disk with that many.
+
 2026-12-26, `setup/shrink` and `experiments/go_match` on an idle 32-core server. `shrink` reads build folders once
 (25 GB the first time, then only new files), lowest priority, 36 s for 74 folders, at most every 6 hours; builds wait
 meanwhile. `go_match`: 2 builds at once, 8 jobs each, about 2 GB of files on disk, 4 minutes, deleted afterwards.

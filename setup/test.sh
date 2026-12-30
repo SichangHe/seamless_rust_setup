@@ -95,15 +95,17 @@ shrink_links() {
     [ "$(a/target/debug/a) $(b/target/debug/a)" = "two one" ] || fail "wrong programs after a change"
 }
 
-# More locks than files a systemd service may open at first; and old incremental data goes in small parts, recent data stays.
+# A run handles only some build folders. More locks than files a systemd service may open at first; and old incremental data goes in small parts, recent data stays.
 shrink_many() {
     fresh_home; b="$CARGO_HOME/build/aa"
     for i in $(seq 100); do mkdir -p "$b/$i/debug/incremental/old"; touch "$b/$i/debug/.cargo-build-lock"; done
     find "$b" -exec touch -d '-2 days' {} +; mkdir "$b/1/debug/incremental/recent"
     left() { find "$b" -name old | wc -l; }
-    (ulimit -Sn 64; SHRINK_DELETIONS=30 python3 -I "$home/shrink" "$b"/*/) >log 2>&1 || fail "shrink: $(tail -5 log)"
+    (ulimit -Sn 64; SHRINK_DIRS=100 SHRINK_DELETIONS=30 python3 -I "$home/shrink" "$b"/*/) >log 2>&1 || fail "shrink: $(tail -5 log)"
     [ "$(left)" = 70 ] || fail "shrink left $(left) of 100 old folders, expected 70"
-    python3 -I "$home/shrink" "$b"/*/ >log 2>&1; [ "$(left)" = 0 ] || fail "shrink left $(left) old folders in the next run"
+    find "$b" -name old -exec rmdir {} +; for i in $(seq 100); do mkdir "$b/$i/debug/incremental/old"; done; find "$b" -name old -exec touch -d '-2 days' {} +
+    python3 -I "$home/shrink" "$b"/*/ >log 2>&1; [ "$(left)" = 60 ] || fail "shrink handled $((100 - $(left))) of 100 build folders in one run, expected 40"
+    SHRINK_DIRS=100 python3 -I "$home/shrink" "$b"/*/ >log 2>&1; [ "$(left)" = 0 ] || fail "shrink left $(left) old folders in the next run"
     [ -d "$b/1/debug/incremental/recent" ] || fail "shrink deleted recent incremental data"
 }
 
