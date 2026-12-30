@@ -112,3 +112,8 @@ impl<E: Enum> Show for E {
 - the check in generated files covers the implementation too: after editing it without running the tool, the build fails
 - tests: `macro2code/tests/loops.rs`, with the programs in `experiments/field_loops`
 - not settled: whether `found.build()` costs running time through its panic
+
+## Next: measure in a real project (not started)
+- question: small edits, first build, folder and release running speed against serde's derives, macro2code, miniserde and nanoserde; running speed must not be worse than serde's
+- write an own JSON trait with a plain reader, not serde's traits, by reasoning, not tried: their methods have type parameters, so the code is compiled per use anyway, and a visitor inside a method cannot name the type's lifetimes
+- what the real project needs: borrowed texts and raw values, defaults, renamed fields and variants, skipped and flattened fields, 1 tagged enum, `serde_json::Value` as a field, and types inside functions moved out
