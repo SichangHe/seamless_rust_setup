@@ -6,7 +6,7 @@
 2. Hardlink equal compiled files between the build dirs of different checkouts.
 
 A run handles 40 build dirs (`SHRINK_DIRS`): neighbours, from a random start, in the order of the packages they hold, which puts checkouts of one project together.
-Only these are locked and read, since one server had 1098 build dirs with about 50 units each. Of the others, only the package folders are listed.
+Only these are locked and read, since one server had 1098 build dirs with about 230 units each. Of the others, only the package folders are listed.
 
 Builds in them wait while this runs, so comparing stops after 20 seconds and goes on next time (`SHRINK_SECONDS`).
 

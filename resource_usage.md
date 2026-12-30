@@ -2,8 +2,9 @@
 
 (authored by agents unless marked 🧑)
 
-2026-12-30, `setup/shrink`: 40 build folders per run instead of all. Choosing them lists the package folders of all: 0.3 s for
-1,100 invented ones with 50 packages each, in memory; not measured on a real disk with that many.
+2026-12-30, `setup/shrink`: 40 build folders per run instead of all. On a server with 1,098 (measured there by
+another agent, idle priority, `SHRINK_SECONDS=2`): 20 s in all, of which 0.5 s to list the package folders of all; 9,131 units
+in the 40 folders, 556 MB freed. With the normal 20 s for comparing, a run can take longer.
 
 2026-12-26, `setup/shrink` and `experiments/go_match` on an idle 32-core server. `shrink` reads build folders once
 (25 GB the first time, then only new files), lowest priority, 36 s for 74 folders, at most every 6 hours; builds wait
