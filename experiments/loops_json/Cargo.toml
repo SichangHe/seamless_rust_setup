@@ -1,0 +1,12 @@
+[package]
+name = "loops_json"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(macro2code)", "cfg(verus_keep_ghost)"] }
+
+[workspace]

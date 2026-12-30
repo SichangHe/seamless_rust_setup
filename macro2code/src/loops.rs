@@ -1394,7 +1394,7 @@ impl<'t> Module<'t> {
         };
         let of = generic.then(|| {
             quote!(
-                pub trait Of<const FIELD: usize> {
+                pub(super) trait Of<const FIELD: usize> {
                     type Type;
                 }
             )

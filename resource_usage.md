@@ -80,3 +80,5 @@ Third-party review covers only behavior visible in these scripts, not dependency
 2026-12-30, `setup/test.sh`: about 3 s and at most 12 small compilations at once, below 300 MB in `$TMPDIR`, deleted at the end.
 
 2026-12-30, `cargo macro2code` tests: all at once 50 s, about 8 processors, 400 MB in `~/.cache/cargo-macro2code`, temporary projects in `$TMPDIR` deleted at the end.
+
+2026-12-30, `experiments/loops_json`: 1 processor for the seconds you give, little memory, no disk. The builds measured for `docs/real-project-json.md`: 4 processors for 2 minutes, 1 GB of files in memory.

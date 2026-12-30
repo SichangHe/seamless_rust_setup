@@ -113,7 +113,8 @@ impl<E: Enum> Show for E {
 - tests: `macro2code/tests/loops.rs`, with the programs in `experiments/field_loops`
 - not settled: whether `found.build()` costs running time through its panic
 
-## Next: measure in a real project (not started)
-- question: small edits, first build, folder and release running speed against serde's derives, macro2code, miniserde and nanoserde; running speed must not be worse than serde's
-- write an own JSON trait with a plain reader, not serde's traits, by reasoning, not tried: their methods have type parameters, so the code is compiled per use anyway, and a visitor inside a method cannot name the type's lifetimes
-- what the real project needs: borrowed texts and raw values, defaults, renamed fields and variants, skipped and flattened fields, 1 tagged enum, `serde_json::Value` as a field, and types inside functions moved out
+## In a real project
+Measured on a real project: every build and edit faster than with serde, no slower while running ([JSON in a real project](real-project-json.md)). What it taught:
+- needed 1 fix: a private field type in a public struct did not compile
+- the loops do not reach from a package's library into its own program (`src/main.rs`), which is another crate: move such types into the library
+- `rename_all` has no counterpart: each renamed field or variant needs its own `json(name = "..")`, 32 in that project. A fixed text such as `field.camel` would remove them; not built

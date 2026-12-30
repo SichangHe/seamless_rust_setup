@@ -253,7 +253,10 @@ mod inner {
         Move { x: Byte, v: Byte },
     }
     #[cfg_attr(macro2code, derive(crate::show::Read, Show))]
-    pub struct Names<'a>(pub &'a str, &'a str);
+    pub struct Names<'a>(pub &'a str, Private<'a>);
+    /// A private type in a public one.
+    #[cfg_attr(macro2code, derive(crate::show::Read, Show))]
+    struct Private<'a>(&'a str);
     #[derive(Debug)]
     #[cfg_attr(macro2code, derive(Reset))]
     pub struct Counts { a: Byte, pub b: u8 }
@@ -299,7 +302,7 @@ fn across_modules() {
          Quit|Secret|Key|Move|hidden\n\
          Quit|Secret|Key|Move|Key 1 \"k\"\n\
          Quit|Secret|Key|Move|Move 1 2\n\
-         Names[]{.0:text#0=\"ab\" .1:text#1=\"cd\" }\n\
+         Names[]{.0:text#0=\"ab\" .1:Private#1=Private[A private type in a public one.]{.0:text#0=\"cd\" } }\n\
          true\n\
          Counts { a: 0, b: 0 }\n2\n"
     );

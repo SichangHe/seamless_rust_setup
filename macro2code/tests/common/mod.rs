@@ -46,6 +46,8 @@ impl Demo {
         path.push(":");
         path.push(std::env::var_os("PATH").unwrap_or_default());
         let mut command = Command::new(program);
+        // With 1 folder for all, demos would run each other's program.
+        command.env_remove("CARGO_BUILD_BUILD_DIR");
         command
             .args(args)
             .current_dir(&self.dir)

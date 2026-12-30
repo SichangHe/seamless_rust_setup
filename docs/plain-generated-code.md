@@ -3,7 +3,7 @@
 
 Goal: reuse code as macros and generics do, with 2 conditions: a smaller compile-time cost, and a program that never runs slower.
 
-JSON reading and writing for each type, generated as plain functions without generics or traits, over shared functions compiled once, passes both conditions on generated types. Not yet tried on a real project.
+JSON reading and writing for each type, generated as plain functions without generics or traits, over shared functions compiled once, passes both conditions on generated types, and [in a real project](real-project-json.md).
 
 160 generated types, each saved and loaded, all variants with identical output:
 
