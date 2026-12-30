@@ -207,6 +207,29 @@ impl<'de, S: Struct> Read<'de> for S {
         Some(found.build())
     }
 }
+/// Names in the spelling that the type asks for.
+pub trait Spelled {
+    fn spelled(&self) -> &'static str;
+}
+#[cfg(macro2code)]
+impl<S: Struct> Spelled for S {
+    fn spelled(&self) -> &'static str {
+        let mut last = "";
+        for field in fields::<S>() {
+            last = field.option("spelled", "name").unwrap_or(if S::has("spelled", "camel") { field.camel } else { field.name });
+            print!("{last} ");
+        }
+        last
+    }
+}
+#[cfg(macro2code)]
+impl<E: Enum> Spelled for E {
+    fn spelled(&self) -> &'static str {
+        match self {
+            variant!(v) => if E::has("spelled", "lower") { v.lower } else { v.camel },
+        }
+    }
+}
 pub trait Reset {
     fn reset(&mut self);
     fn count(self) -> usize;
@@ -262,6 +285,16 @@ mod inner {
     pub struct Counts { a: Byte, pub b: u8 }
     pub fn counts() -> Counts { Counts { a: 3, b: 4 } }
 }
+#[cfg_attr(macro2code, derive(crate::show::Spelled), spelled(camel))]
+#[allow(dead_code)]
+struct Thread { thread_id: u8, r#type: u8, is_api_error_message: u8, #[cfg_attr(macro2code, spelled(name = "as_is"))] kept: u8 }
+#[cfg_attr(macro2code, derive(crate::show::Spelled))]
+#[allow(dead_code)]
+struct Plain { thread_id: u8 }
+#[cfg_attr(macro2code, derive(crate::show::Spelled), spelled(lower))]
+enum Lower { NotFound }
+#[cfg_attr(macro2code, derive(crate::show::Spelled))]
+enum Camel { NotFound }
 use inner::*;
 use show::{Read, Reset, Show};
 fn show(value: &impl Show) {
@@ -285,6 +318,10 @@ fn main() {
     counts.reset();
     println!("{counts:?}");
     println!("{}", counts.count());
+    use crate::show::Spelled;
+    Thread { thread_id: 1, r#type: 1, is_api_error_message: 1, kept: 1 }.spelled();
+    Plain { thread_id: 1 }.spelled();
+    println!("{} {}", Lower::NotFound.spelled(), Camel::NotFound.spelled());
 }
 "##;
 
@@ -304,7 +341,8 @@ fn across_modules() {
          Quit|Secret|Key|Move|Move 1 2\n\
          Names[]{.0:text#0=\"ab\" .1:Private#1=Private[A private type in a public one.]{.0:text#0=\"cd\" } }\n\
          true\n\
-         Counts { a: 0, b: 0 }\n2\n"
+         Counts { a: 0, b: 0 }\n2\n\
+         threadId type isApiErrorMessage as_is thread_id notfound notFound\n"
     );
     // An edited implementation or type must not build with old copies.
     let forgets = |file: &str, from: &str, to: &str| {

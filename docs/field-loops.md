@@ -45,6 +45,7 @@ Run it again after changing the implementation or a marked type; the build fails
 |---|---|
 | `for field in fields::<S>()` | the body, once per field, in order, each copy in its own block. `break`, `continue`, labels, `?` and `return` act as in any loop |
 | `field.name` | `"width"`; `"0"` in a tuple struct |
+| `field.camel`, `field.lower` | the name in another spelling: `threadId` for `thread_id`, `notfound` for `NotFound` |
 | `field.index` | `0`, `1`, ... |
 | `field.of(x)`, `field.of_mut(x)` | `&x.width`, `&mut x.width`, for any `x` of type `S` |
 | `field::Type` | the field's type, as in `<field::Type as Show>::LIMIT` |
@@ -83,7 +84,7 @@ impl<E: Enum> Show for E {
 ```
 `for v in variants::<E>()` visits all variants without a value, e.g. to read one:
 `if text == v.name { let mut found = slots(v); ...; return Ok(found.build()); }`.
-`v.index`, `v.doc`, `v.option(..)` and `v.has(..)` work as for fields.
+`v.camel`, `v.lower`, `v.index`, `v.doc`, `v.option(..)` and `v.has(..)` work as for fields.
 
 ## Limits
 - names, `doc` and `option` are fixed text, so an `if` on them costs nothing while running. Only an `if` on `has` alone leaves a branch out
@@ -102,7 +103,7 @@ impl<E: Enum> Show for E {
 - the compiler finds the implementation for each field's type, so the tool needs neither types nor our own rules for lists and options
 - each generated trait method only calls a plain function in a child module. Measured on 160 types: an edit elsewhere takes 0.51 s, against 1.15 s with the code directly in the trait methods and 0.48 s without traits; same running speed ([measurements](plain-generated-code.md))
 - tried on 2026-12-28: 2 new agents, given only this page, each wrote a program they had not seen (settings text; bytes with skipped fields and enums with data). Both used the loops, slots and enums as meant, judged by reading, not compiled (`../experiments/field_loops/by_new_agent_*.rs`). Added since, from what they had to guess or could not express: imports, labels, several traits, `index`, `has`
-- open: texts such as lowercase names are made while running; options are texts only, so a wrong default shows up while running
+- open: options are texts only, so a wrong default shows up while running
 
 ## How it is built (`macro2code/src/loops.rs`)
 - it copies tokens, not the syntax tree, so that it also reaches into calls such as `format!("{}", field.name)`
@@ -117,4 +118,4 @@ impl<E: Enum> Show for E {
 Measured on a real project: every build and edit faster than with serde, no slower while running ([JSON in a real project](real-project-json.md)). What it taught:
 - needed 1 fix: a private field type in a public struct did not compile
 - the loops do not reach from a package's library into its own program (`src/main.rs`), which is another crate: move such types into the library
-- `rename_all` has no counterpart: each renamed field or variant needs its own `json(name = "..")`, 32 in that project. A fixed text such as `field.camel` would remove them; not built
+- without other spellings of a name, 32 fields and variants each needed their own `json(name = "..")`. Hence `field.camel` and `v.lower`: 1 mark on the type, asked for with `S::has("json", "camel")`. Other spellings, such as `snake_case` for variants, were not needed yet

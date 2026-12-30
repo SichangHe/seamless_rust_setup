@@ -1,6 +1,7 @@
 //! JSON, read and written without serde. `cargo macro2code` copies the loops below for each marked type.
 //!
 //! Marks: `json(name = "x")` renames a field or variant, `json(default)` fills a missing field, `json(skip)` leaves a field out,
+//! `json(camel)` on a struct and `json(lower)` on an enum spell all names as `threadId` and `notfound`,
 //! `json(skip_empty)` does so when writing nothing, `""`, `[]` or `false`; on an enum, `json(tag = "x")` names the field that holds the
 //! variant, and `json(whole)` on a variant reads its only field from the same object.
 //! Unknown fields are ignored. Values deeper than `MAX_DEPTH` are refused, so that no input can exhaust the stack.
@@ -68,7 +69,7 @@ impl<S: Struct> ToJson for S {
                     continue;
                 }
             }
-            write_key(out, &mut before, field.option("json", "name").unwrap_or(field.name));
+            write_key(out, &mut before, field.option("json", "name").unwrap_or(if S::has("json", "camel") { field.camel } else { field.name }));
             field.of(self).write(out);
         }
         write_end(out, before);
@@ -79,7 +80,7 @@ impl<S: Struct> ToJson for S {
 impl<E: Enum> ToJson for E {
     fn write(&self, out: &mut Vec<u8>) {
         match self {
-            variant!(v) => write_str(out, v.option("json", "name").unwrap_or(v.name)),
+            variant!(v) => write_str(out, v.option("json", "name").unwrap_or(if E::has("json", "lower") { v.lower } else { v.name })),
         }
     }
 }
@@ -97,7 +98,7 @@ impl<'de, S: Struct> FromJson<'de> for S {
                 if field.has("json", "skip") {
                     continue;
                 }
-                if key == field.option("json", "name").unwrap_or(field.name) {
+                if key == field.option("json", "name").unwrap_or(if S::has("json", "camel") { field.camel } else { field.name }) {
                     if found[field].is_some() {
                         return Err(r.fail("repeated field"));
                     }
@@ -114,7 +115,7 @@ impl<'de, S: Struct> FromJson<'de> for S {
                 } else if field.has("json", "skip") {
                     found[field] = Some(Default::default());
                 } else {
-                    found[field] = Some(FromJson::missing(field.option("json", "name").unwrap_or(field.name))?);
+                    found[field] = Some(FromJson::missing(field.option("json", "name").unwrap_or(if S::has("json", "camel") { field.camel } else { field.name }))?);
                 }
             }
         }
@@ -128,7 +129,7 @@ impl<'de, E: Enum> FromJson<'de> for E {
         if E::has("json", "tag") {
             let tag = r.member(E::option("json", "tag").unwrap_or_default())?;
             for v in variants::<E>() {
-                if tag == v.option("json", "name").unwrap_or(v.name) {
+                if tag == v.option("json", "name").unwrap_or(if E::has("json", "lower") { v.lower } else { v.name }) {
                     let mut found = slots(v);
                     if v.has("json", "whole") {
                         for field in fields(v) {
@@ -169,7 +170,7 @@ impl<'de, E: Enum> FromJson<'de> for E {
         } else {
             let text = r.text()?;
             for v in variants::<E>() {
-                if text == v.option("json", "name").unwrap_or(v.name) {
+                if text == v.option("json", "name").unwrap_or(if E::has("json", "lower") { v.lower } else { v.name }) {
                     let found = slots(v);
                     return Ok(found.build());
                 }

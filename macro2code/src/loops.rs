@@ -283,6 +283,25 @@ fn helper(attr: &Attribute) -> Result<BTreeMap<String, String>, String> {
     Ok(found)
 }
 
+/// `threadId` for `thread_id`, `notFound` for `NotFound`.
+fn camel_case(name: &str) -> String {
+    let mut out = String::new();
+    let mut capital = false;
+    for c in name.chars() {
+        if c == '_' {
+            capital = !out.is_empty();
+        } else if capital {
+            out.extend(c.to_uppercase());
+            capital = false;
+        } else if out.is_empty() {
+            out.extend(c.to_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 /// What is written beside a type, a variant or a field.
 struct Notes {
     name: String,
@@ -598,12 +617,12 @@ impl Copy<'_> {
         notes: &Notes,
         tokens: &[TokenTree],
         at: usize,
-        words: [&str; 3],
+        words: [&str; 5],
     ) -> Result<Option<(TokenStream, usize)>, String> {
         let Some(word) = ident(tokens, at) else {
             return Ok(None);
         };
-        let [name, doc, index] = words;
+        let [name, doc, index, camel, lower] = words;
         if word == name {
             return Ok(Some((
                 Literal::string(&notes.name).into_token_stream(),
@@ -613,6 +632,18 @@ impl Copy<'_> {
         if word == doc {
             return Ok(Some((
                 Literal::string(&notes.doc).into_token_stream(),
+                at + 1,
+            )));
+        }
+        if word == camel {
+            return Ok(Some((
+                Literal::string(&camel_case(&notes.name)).into_token_stream(),
+                at + 1,
+            )));
+        }
+        if word == lower {
+            return Ok(Some((
+                Literal::string(&notes.name.to_lowercase()).into_token_stream(),
                 at + 1,
             )));
         }
@@ -791,9 +822,9 @@ impl Copy<'_> {
             }
             if let Some((notes, note)) = self.notes_at(&t, at, &env) {
                 let words = if self.is_type(word) {
-                    ["NAME", "DOC", ""]
+                    ["NAME", "DOC", "", "", ""]
                 } else {
-                    ["name", "doc", "index"]
+                    ["name", "doc", "index", "camel", "lower"]
                 };
                 if let Some((tokens, end)) = self.note(notes, &t, note, words)? {
                     out.extend(tokens);
@@ -960,14 +991,14 @@ impl Copy<'_> {
                 fail(
                     span,
                     &format!(
-                        "`{name}` has `.name`, `.index`, `.doc`, `.option(..)`, `.has(..)`, `.of(..)`, `.of_mut(..)` and `{name}::Type`"
+                        "`{name}` has `.name`, `.camel`, `.lower`, `.index`, `.doc`, `.option(..)`, `.has(..)`, `.of(..)`, `.of_mut(..)` and `{name}::Type`"
                     ),
                 )
             }
             Bound::Variant { .. } => fail(
                 span,
                 &format!(
-                    "`{name}` has `.name`, `.index`, `.doc`, `.option(..)`, `.has(..)`; its fields are in `for field in fields({name})`"
+                    "`{name}` has `.name`, `.camel`, `.lower`, `.index`, `.doc`, `.option(..)`, `.has(..)`; its fields are in `for field in fields({name})`"
                 ),
             ),
             Bound::Slots { record } => {

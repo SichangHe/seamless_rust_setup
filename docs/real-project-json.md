@@ -32,7 +32,7 @@ How much of the gain comes from the loops and how much from dropping `serde_json
 ## What it takes
 
 - the JSON module: [`json.rs`](../experiments/loops_json/src/json.rs), 1,100 lines, of which 120 are the loops. It has the names the project used from `serde_json`: `Value`, `RawValue`, `json!`, `from_str`, `to_vec`. The price is that we maintain it
-- marks: `json(name = "..")`, `default`, `skip`, `skip_empty`, `tag`, `whole`. A flattened struct was written by hand, 25 lines
+- marks: `json(name = "..")`, `camel` and `lower` for all names of a type, `default`, `skip`, `skip_empty`, `tag`, `whole`. A flattened struct was written by hand, 25 lines
 - generated code: 255 KB, against 745 KB from serde's macros
 
 ## To keep it as fast as serde
