@@ -42,7 +42,7 @@ each step and stop above 4 GiB per target. Remove each target before
 the next configuration. This is a bounded exception to the pause below.
 
 2026-12-21, 59bd0fe. The compile cost study inspected existing logs and
-agent_manager (50c6805) artifacts read-only. One target tree, about 17k
+its (50c6805) artifacts read-only. One target tree, about 17k
 distinct files, low-priority metadata scans capped at 8 seconds, ELF
 section headers for one binary. No builds or artifact writes.
 
@@ -76,3 +76,5 @@ Check date: 2026-12-18. Commit checked: bcfd188. Method: static reading only; no
 Before running any experiment: one project and config, limit Cargo jobs, no automated target deletion or repeated trials, set byte and I/O limits, stop on unexpected growth.
 
 Third-party review covers only behavior visible in these scripts, not dependency internals or installed binaries.
+
+2026-12-30, `setup/test.sh`: about 3 s and at most 12 small compilations at once, below 300 MB in `$TMPDIR`, deleted at the end.

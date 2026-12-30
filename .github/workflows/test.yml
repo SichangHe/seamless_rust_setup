@@ -1,0 +1,10 @@
+name: test
+on: [push, pull_request]
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update
+      - run: setup/test.sh

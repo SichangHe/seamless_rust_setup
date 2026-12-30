@@ -53,30 +53,18 @@ find your symptom, or read the section for what you are about to do. Only what c
 
 ## Changing `setup/`
 
-no tests cover these scripts, so check by hand
+`setup/test.sh` (about 10 s; GitHub runs it on each push) fails on the faults we had: programs with a hyphen in their name, a caller's lock kept, a locked build folder deleted, files linked that are written in place, private files sent by `remote-cargo`, state lost by installing again. Not covered:
 
-- a fix here changes no machine: each has its own copy in `$CARGO_HOME/seamless_rust_setup/`
-  - on each, copy the changed script in as a new file, then rename it over the old one, so that running builds never see half of it: `d=~/.cargo/seamless_rust_setup; cp setup/gc $d/gc.new && mv $d/gc.new $d/gc`
-  - `remote-cargo` is copied the same way to a folder on `PATH`
-- rerunning `setup/install.sh` uninstalls first: usage times, logs and the local cache are lost, and builds running meanwhile miss their compiler wrapper
-  - only for a new wild or changed `config.toml`, while nothing builds there
-  - is a copy old? `cmp setup/gc ~/.cargo/seamless_rust_setup/gc`
+- a fix here changes no machine: each has its own copy. Run `setup/install.sh` on each; it updates in place, also during builds
+  - `remote-cargo` is separate: copy it to its folder on `PATH` under a new name, then rename it over the old one
 - `rustc-wrapper`
-  - keep it in bash: `dash` drops variables such as `CARGO_BIN_EXE_my-tool`, and integration tests stop compiling
-  - close inherited files in whatever it starts in the background, else a caller's `flock` stays held after Cargo ends
   - start daemons outside the job (`setup/cache-daemon`), else they hold its memory reservation or die with it
   - never let it change what a library file holds: builds that skip the wrapper use the same files and break ([example](build-dir-size.md))
-- `gc`
-  - a build for a named target keeps its lock 1 folder deeper; look for locks there too
-  - if in use or age cannot be told, keep the folder
 - `shrink`
-  - try it on copies of build folders, never on real ones first: an early version linked files that Cargo writes in place, so 1 checkout could change another
-  - link only `.rlib` and `.rmeta`, and keep dependencies older than what uses them, else mass rebuilds ([what linking must respect](build-dir-size.md))
-- `remote-cargo`
-  - leave out untracked files outside the Cargo project: the 1st version sent the whole Git folder, private files included
+  - try it on copies of build folders first
+  - keep dependencies older than what uses them, else mass rebuilds ([what linking must respect](build-dir-size.md))
 
 ## Publishing
 
-- this repository is public: before each push, search the diff for names of private projects, machines, users and paths
-  - names of private projects got in twice, through measurements and design notes
-- names and state of our own machines do not belong in this repository
+- this repository is public. In our own clones, a hook refuses pushes with names of our private repositories and machines, or paths in home folders
+  - it cannot know other private things, such as people or unpublished results: read the diff for those

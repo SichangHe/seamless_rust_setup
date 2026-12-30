@@ -43,7 +43,7 @@ For the split I moved the original `src/main.rs` to `src/lib.rs`, renamed
 
 ## Earlier test build
 
-I inspected the existing target for agent_manager on 2026-12-21
+I inspected the existing target on 2026-12-21
 (checkout 50c6805, artifacts from multiple revisions). Under
 `target/debug/build/*/*/fingerprint`, only amh had surviving
 `invoked.timestamp` files from 02:19 through 02:24 UTC. Subtracting
