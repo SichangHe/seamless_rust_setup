@@ -4,7 +4,7 @@
 # Resources: about 10 s, up to 8 processors, 300 MB below $TMPDIR (default /tmp), deleted at the end. Downloads wild (10 MB) if this machine has none.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-all="env_names caller_lock install_update gc_keeps shrink_links remote_copies"
+all="env_names caller_lock install_update gc_keeps shrink_links shrink_many remote_copies"
 T="$(mktemp -d)"; trap 'chmod -R u+rwx "$T"; rm -rf "$T"' EXIT
 real_wild="${CARGO_HOME:-$HOME/.cargo}/seamless_rust_setup/bin/ld"
 fail() { echo "FAIL: $*"; exit 1; }
@@ -93,6 +93,18 @@ shrink_links() {
     sed -i s/one/two/ base/build.rs; (cd a && cargo build) >log 2>&1 || fail "rebuild a: $(tail -5 log)"
     sums | cmp -s before - || fail "a change in one checkout changed files of the other"
     [ "$(a/target/debug/a) $(b/target/debug/a)" = "two one" ] || fail "wrong programs after a change"
+}
+
+# More locks than files a systemd service may open at first; and old incremental data goes in small parts, recent data stays.
+shrink_many() {
+    fresh_home; b="$CARGO_HOME/build/aa"
+    for i in $(seq 100); do mkdir -p "$b/$i/debug/incremental/old"; touch "$b/$i/debug/.cargo-build-lock"; done
+    find "$b" -exec touch -d '-2 days' {} +; mkdir "$b/1/debug/incremental/recent"
+    left() { find "$b" -name old | wc -l; }
+    (ulimit -Sn 64; SHRINK_DELETIONS=30 python3 -I "$home/shrink" "$b"/*/) >log 2>&1 || fail "shrink: $(tail -5 log)"
+    [ "$(left)" = 70 ] || fail "shrink left $(left) of 100 old folders, expected 70"
+    python3 -I "$home/shrink" "$b"/*/ >log 2>&1; [ "$(left)" = 0 ] || fail "shrink left $(left) old folders in the next run"
+    [ -d "$b/1/debug/incremental/recent" ] || fail "shrink deleted recent incremental data"
 }
 
 # remote-cargo builds elsewhere without sending private files. Here `elsewhere` is a folder, reached through a stand-in for ssh.

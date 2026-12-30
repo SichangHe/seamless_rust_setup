@@ -62,6 +62,8 @@ find your symptom, or read the section for what you are about to do. Only what c
   - never let it change what a library file holds: builds that skip the wrapper use the same files and break ([example](build-dir-size.md))
 - `shrink`
   - try it on copies of build folders first
+  - it holds 1 open file per lock, and systemd services start with a limit of 1024. Out of files, Python's `glob` finds nothing and reports no error, so a locked build folder looks free: it raises the limit and leaves out folders beyond it
+  - it deletes at most about 5000 files of old incremental data per run (`SHRINK_DELETIONS`); a first run on a busy server would have deleted thousands of folders at once
   - keep dependencies older than what uses them, else mass rebuilds ([what linking must respect](build-dir-size.md))
 
 ## Publishing
