@@ -63,6 +63,7 @@ find your symptom, or read the section for what you are about to do. Only what c
 - `shrink`
   - try it on copies of build folders first
   - it holds 1 open file per lock, and systemd services start with a limit of 1024. Out of files, Python's `glob` finds nothing and reports no error, so a locked build folder looks free: it raises the limit and leaves out folders beyond it
+  - `SHRINK_DIRS`, `SHRINK_DELETIONS` and `SHRINK_SECONDS` work only when you run it by hand: `gc` starts through `systemd-run` and does not pass them on. For a gentle first run on a busy server, set them low and run it by hand
   - it handles 40 build folders per run (`SHRINK_DIRS`): with 1098, a run would read the records of all and make every build wait
   - it deletes at most about 5000 files of old incremental data per run (`SHRINK_DELETIONS`); a first run on a busy server would have deleted thousands of folders at once
   - keep dependencies older than what uses them, else mass rebuilds ([what linking must respect](build-dir-size.md))
